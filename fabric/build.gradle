@@ -4,15 +4,7 @@ import org.mtr.core.WebserverSetup
 import org.mtr.mod.BuildTools
 
 plugins {
-	id "java"
-	id "fabric-loom" version "1.16.2" apply false
-	id "net.fabricmc.fabric-loom" version "1.16.2" apply false
-}
-
-if (minecraftVersion.startsWith("26.")) {
-	apply plugin: "net.fabricmc.fabric-loom"
-} else {
-	apply plugin: "fabric-loom"
+	id "fabric-loom" version "1.10-SNAPSHOT"
 }
 
 final BuildTools buildTools = new BuildTools(minecraftVersion, "fabric", project)
@@ -25,22 +17,21 @@ loom {
 
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraftVersion}"
-	implementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
-	compileOnly("com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}") { exclude group: "net.fabricmc", module: "fabric-loader" }
-	if (!minecraftVersion.startsWith("26.")) {
-		shadowImplementation "org.mtr:Minecraft-Mappings-fabric-${minecraftVersion}:0.0.1-dev"
-	}
+	mappings "net.fabricmc:yarn:${buildTools.getYarnVersion()}:v2"
+	modImplementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
+	modApi("com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}") { exclude group: "net.fabricmc", module: "fabric-loader" }
+	shadowImplementation "org.mtr:Minecraft-Mappings-fabric-${minecraftVersion}:0.0.1-dev"
 	testImplementation "org.junit.jupiter:junit-jupiter-api:5.+"
 	testImplementation "org.junit.platform:junit-platform-launcher:1.+"
 	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.+"
 
 	if (buildTools.hasJadeSupport()) {
-		compileOnly "maven.modrinth:jade:${buildTools.getJadeVersion()}"
+		modCompileOnly "maven.modrinth:jade:${buildTools.getJadeVersion()}"
 	}
 
 	if (buildTools.hasWthitSupport()) {
-		compileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
+		modCompileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
 	}
 }
 
@@ -135,15 +126,12 @@ build {
 
 shadowJar {
 	exclude excludeAssets == "true" ? "assets" : "abc123"
-	archiveClassifier = ""
 }
 
-tasks.named("jar") {
-	enabled = false
-}
-
-assemble {
+remapJar {
 	dependsOn(shadowJar)
+	mustRunAfter(shadowJar)
+	inputFile = file(shadowJar.archivePath)
 }
 
 test {

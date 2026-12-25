@@ -61,14 +61,8 @@ public class BuildTools {
 		this.loader = loader;
 		path = project.getProjectDir().toPath();
 		version = project.getVersion().toString();
-		final int secondVersionPart = Integer.parseInt(minecraftVersion.split("\\.")[1]);
-		if (minecraftVersion.startsWith("26.")) {
-			majorVersion = Integer.parseInt(minecraftVersion.split("\\.")[0]);
-			javaLanguageVersion = 25;
-		} else {
-			majorVersion = secondVersionPart;
-			javaLanguageVersion = majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : 17;
-		}
+		majorVersion = Integer.parseInt(minecraftVersion.split("\\.")[1]);
+		javaLanguageVersion = majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : 17;
 
 		final Path accessWidenerPath = path.resolve("src/main/resources").resolve(loader.equals("fabric") ? "" : "META-INF");
 		Files.createDirectories(accessWidenerPath);
