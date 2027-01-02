@@ -45,3 +45,14 @@ CI 驗證：建置、單元測試、打包 jar 啟動到主畫面、專用伺服
 已驗證（GitHub Actions）：編譯、MTR＋JCM＋The Tube 進世界放置全部方塊（400 個，失敗 0）。
 另有 9 個只有資源檔、來源就沒有註冊的方塊名稱，不列入測試（清單見 `.github/scripts/world.py`）。
 尚未驗證：告示牌與 PIDS 的顯示內容、隧道號誌、音效方塊、指令。
+
+## 附加模組：MTR Station Decoration Addon / MSD（`addons/msd/`）
+
+- 來源：[OpenRongMC/MSD](https://github.com/OpenRongMC/MSD) `837dbb0`，上游為 AIDA64S/MTR-Station-Decoration-Addon。
+- 授權：GPL-3.0（`addons/msd/LICENSE`），原上游 MIT 聲明保留於 `addons/msd/LICENSE-UPSTREAM-MIT`。
+- 成品：`build/release/msd-fabric-1.4.4+26.2.jar`。
+- 改動：`fabric.mod.json` 由樣板改寫（相依改為 `fabric-api`、Java 25）；mixin 相容性 JAVA_25；
+  `occlusionculling` 的 import 改用 MTR 成品內重新打包的套件名稱。
+
+已驗證（GitHub Actions）：編譯、MTR＋JCM＋The Tube＋MSD 進世界放置全部方塊（496 個，失敗 0）。
+尚未驗證：架空線（接觸網）的架設與算繪、各物品工具與設定畫面。
