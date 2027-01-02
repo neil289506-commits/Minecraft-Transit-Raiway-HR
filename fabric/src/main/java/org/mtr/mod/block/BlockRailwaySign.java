@@ -43,7 +43,7 @@ public class BlockRailwaySign extends BlockExtension implements IBlock, Directio
 			if (hitSide == facing || hitSide == facing.getOpposite()) {
 				final BlockPos checkPos = findEndWithDirection(world, pos, hitSide.getOpposite(), false);
 				if (checkPos != null) {
-					Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(checkPos));
+					PacketOpenBlockEntityScreen.sendOrOpen(world, player, checkPos);
 				}
 			}
 		});

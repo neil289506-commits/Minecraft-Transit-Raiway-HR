@@ -5,7 +5,6 @@ import org.mtr.mapping.annotation.MappedMethod;
 import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.mapper.ModelPartExtension;
 import org.mtr.mapping.mapper.OptimizedModel;
-import org.mtr.mapping.mapper.OptimizedRenderer;
 import org.mtr.mod.Init;
 
 import javax.annotation.Nullable;
@@ -22,11 +21,11 @@ public final class OptimizedModelWrapper {
 	final OptimizedModel optimizedModel;
 
 	public static OptimizedModelWrapper fromMaterialGroups(@Nullable ObjectArrayList<MaterialGroupWrapper> materialGroupList) {
-		return new OptimizedModelWrapper(OptimizedRenderer.hasOptimizedRendering() && materialGroupList != null ? OptimizedModel.fromMaterialGroups(materialGroupList.stream().map(materialGroup -> materialGroup.materialGroup).filter(Objects::nonNull).collect(Collectors.toList())) : null);
+		return new OptimizedModelWrapper(OptimizedRendererWrapper.isEnabled() && materialGroupList != null ? OptimizedModel.fromMaterialGroups(materialGroupList.stream().map(materialGroup -> materialGroup.materialGroup).filter(Objects::nonNull).collect(Collectors.toList())) : null);
 	}
 
 	public static OptimizedModelWrapper fromObjModels(@Nullable ObjectArrayList<ObjModelWrapper> objModels) {
-		return new OptimizedModelWrapper(OptimizedRenderer.hasOptimizedRendering() && objModels != null ? OptimizedModel.fromObjModels(objModels.stream().map(objModel -> objModel.objModel).filter(Objects::nonNull).collect(Collectors.toList())) : null);
+		return new OptimizedModelWrapper(OptimizedRendererWrapper.isEnabled() && objModels != null ? OptimizedModel.fromObjModels(objModels.stream().map(objModel -> objModel.objModel).filter(Objects::nonNull).collect(Collectors.toList())) : null);
 	}
 
 	private OptimizedModelWrapper(@Nullable OptimizedModel optimizedModel) {
@@ -36,7 +35,7 @@ public final class OptimizedModelWrapper {
 	public OptimizedModelWrapper(@Nullable OptimizedModelWrapper optimizedModel1, @Nullable OptimizedModelWrapper optimizedModel2) {
 		final boolean nonNull1 = optimizedModel1 != null && optimizedModel1.optimizedModel != null;
 		final boolean nonNull2 = optimizedModel2 != null && optimizedModel2.optimizedModel != null;
-		if (OptimizedRenderer.hasOptimizedRendering()) {
+		if (OptimizedRendererWrapper.isEnabled()) {
 			if (nonNull1 && nonNull2) {
 				optimizedModel = new OptimizedModel(optimizedModel1.optimizedModel, optimizedModel2.optimizedModel);
 			} else if (nonNull1) {
@@ -58,7 +57,7 @@ public final class OptimizedModelWrapper {
 
 		@MappedMethod
 		public MaterialGroupWrapper(OptimizedModel.ShaderType shaderType, Identifier texture) {
-			materialGroup = OptimizedRenderer.hasOptimizedRendering() ? new OptimizedModel.MaterialGroup(shaderType, texture) : null;
+			materialGroup = OptimizedRendererWrapper.isEnabled() ? new OptimizedModel.MaterialGroup(shaderType, texture) : null;
 		}
 
 		@MappedMethod

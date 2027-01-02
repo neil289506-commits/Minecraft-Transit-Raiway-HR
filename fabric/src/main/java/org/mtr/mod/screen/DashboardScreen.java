@@ -90,8 +90,8 @@ public class DashboardScreen extends ScreenExtension implements IGui {
 		});
 		buttonRailActions = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TranslationProvider.GUI_MTR_RAIL_ACTIONS_BUTTON.getMutableText(), button -> MinecraftClient.getInstance().openScreen(new Screen(new RailActionsScreen(this))));
 		buttonOptions = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TextHelper.translatable("menu.options"), button -> MinecraftClient.getInstance().openScreen(new Screen(new ConfigScreen(new Screen(this)))));
-		buttonTransportSystemMap = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TranslationProvider.GUI_MTR_TRANSPORT_SYSTEM_MAP.getMutableText(), button -> Util.getOperatingSystem().open(String.format("http://localhost:%s", InitClient.getServerPort())));
-		buttonResourcePackCreator = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TranslationProvider.GUI_MTR_RESOURCE_PACK_CREATOR.getMutableText(), button -> Util.getOperatingSystem().open(String.format("http://localhost:%s/creator/", InitClient.getServerPort())));
+		buttonTransportSystemMap = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TextHelper.translatable("gui.mtr.network_map_short"), button -> Util.getOperatingSystem().open(String.format("http://localhost:%s", InitClient.getServerPort())));
+		buttonResourcePackCreator = new ButtonWidgetExtension(0, 0, 0, SQUARE_SIZE, TextHelper.translatable("gui.mtr.model_library"), button -> MinecraftClient.getInstance().openScreen(new Screen(new TrainModelLibraryScreen(this))));
 
 		dashboardList = new DashboardList(this::onFind, this::onDrawArea, this::onEdit, this::onSort, null, this::onDelete, this::getList, () -> MinecraftClientData.DASHBOARD_SEARCH, text -> MinecraftClientData.DASHBOARD_SEARCH = text);
 
@@ -103,35 +103,39 @@ public class DashboardScreen extends ScreenExtension implements IGui {
 		super.init2();
 
 		final int tabCount = 3;
-		final int bottomRowY = height - SQUARE_SIZE;
+		final int sidebar = sidebarWidth();
+		final int bottomRowY = height - SQUARE_SIZE - 4;
+		final int toolbarWidth = width - sidebar - SQUARE_SIZE * 2 - 12;
+		final int actionWidth = Math.min(106, toolbarWidth / 2);
+		final int linksWidth = toolbarWidth - actionWidth - 4;
 
-		widgetMap.setPositionAndSize(PANEL_WIDTH, 0, width - PANEL_WIDTH, height);
+		widgetMap.setPositionAndSize(sidebar, 0, width - sidebar, height);
 
-		IDrawing.setPositionAndWidth(buttonTabStations, 0, 0, PANEL_WIDTH / tabCount);
-		IDrawing.setPositionAndWidth(buttonTabRoutes, PANEL_WIDTH / tabCount, 0, PANEL_WIDTH / tabCount);
-		IDrawing.setPositionAndWidth(buttonTabDepots, 2 * PANEL_WIDTH / tabCount, 0, PANEL_WIDTH / tabCount);
-		IDrawing.setPositionAndWidth(buttonAddStation, 0, bottomRowY, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonAddRoute, 0, bottomRowY, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonAddDepot, 0, bottomRowY, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonDoneEditingStation, 0, bottomRowY, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonDoneEditingRoute, 0, bottomRowY, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonDoneEditingRouteDestination, 0, bottomRowY, PANEL_WIDTH);
+		IDrawing.setPositionAndWidth(buttonTabStations, 0, 0, sidebar / tabCount);
+		IDrawing.setPositionAndWidth(buttonTabRoutes, sidebar / tabCount, 0, sidebar / tabCount);
+		IDrawing.setPositionAndWidth(buttonTabDepots, 2 * sidebar / tabCount, 0, sidebar / tabCount);
+		IDrawing.setPositionAndWidth(buttonAddStation, 0, bottomRowY, sidebar);
+		IDrawing.setPositionAndWidth(buttonAddRoute, 0, bottomRowY, sidebar);
+		IDrawing.setPositionAndWidth(buttonAddDepot, 0, bottomRowY, sidebar);
+		IDrawing.setPositionAndWidth(buttonDoneEditingStation, 0, bottomRowY, sidebar);
+		IDrawing.setPositionAndWidth(buttonDoneEditingRoute, 0, bottomRowY, sidebar);
+		IDrawing.setPositionAndWidth(buttonDoneEditingRouteDestination, 0, bottomRowY, sidebar);
 		IDrawing.setPositionAndWidth(buttonZoomIn, width - SQUARE_SIZE * 2, bottomRowY - SQUARE_SIZE, SQUARE_SIZE);
 		IDrawing.setPositionAndWidth(buttonZoomOut, width - SQUARE_SIZE, bottomRowY - SQUARE_SIZE, SQUARE_SIZE);
 		IDrawing.setPositionAndWidth(buttonMapCurrentY, width - SQUARE_SIZE * 2, bottomRowY, SQUARE_SIZE);
 		IDrawing.setPositionAndWidth(buttonMapTopView, width - SQUARE_SIZE, bottomRowY, SQUARE_SIZE);
-		IDrawing.setPositionAndWidth(buttonRailActions, width - SQUARE_SIZE * 7, bottomRowY - SQUARE_SIZE, SQUARE_SIZE * 5);
-		IDrawing.setPositionAndWidth(buttonOptions, width - SQUARE_SIZE * 7, bottomRowY, SQUARE_SIZE * 5);
-		IDrawing.setPositionAndWidth(buttonTransportSystemMap, PANEL_WIDTH, bottomRowY - SQUARE_SIZE, width - SQUARE_SIZE * 7 - PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonResourcePackCreator, PANEL_WIDTH, bottomRowY, width - SQUARE_SIZE * 7 - PANEL_WIDTH);
+		IDrawing.setPositionAndWidth(buttonRailActions, sidebar + linksWidth + 8, bottomRowY - SQUARE_SIZE, actionWidth);
+		IDrawing.setPositionAndWidth(buttonOptions, sidebar + linksWidth + 8, bottomRowY, actionWidth);
+		IDrawing.setPositionAndWidth(buttonTransportSystemMap, sidebar + 4, bottomRowY - SQUARE_SIZE, linksWidth);
+		IDrawing.setPositionAndWidth(buttonResourcePackCreator, sidebar + 4, bottomRowY, linksWidth);
 
-		IDrawing.setPositionAndWidth(textFieldName, TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, PANEL_WIDTH - COLOR_WIDTH - TEXT_FIELD_PADDING);
-		IDrawing.setPositionAndWidth(textFieldCustomDestination, TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, PANEL_WIDTH - TEXT_FIELD_PADDING);
-		IDrawing.setPositionAndWidth(colorSelector, PANEL_WIDTH - COLOR_WIDTH + TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, COLOR_WIDTH - TEXT_FIELD_PADDING);
+		IDrawing.setPositionAndWidth(textFieldName, TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, sidebar - COLOR_WIDTH - TEXT_FIELD_PADDING);
+		IDrawing.setPositionAndWidth(textFieldCustomDestination, TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, sidebar - TEXT_FIELD_PADDING);
+		IDrawing.setPositionAndWidth(colorSelector, sidebar - COLOR_WIDTH + TEXT_FIELD_PADDING / 2, bottomRowY - SQUARE_SIZE - TEXT_FIELD_PADDING / 2, COLOR_WIDTH - TEXT_FIELD_PADDING);
 
 		dashboardList.x = 0;
 		dashboardList.y = SQUARE_SIZE;
-		dashboardList.width = PANEL_WIDTH;
+		dashboardList.width = sidebar;
 
 		toggleButtons();
 		dashboardList.init(this::addChild);
@@ -167,10 +171,14 @@ public class DashboardScreen extends ScreenExtension implements IGui {
 		widgetMap.render(graphicsHolder, mouseX, mouseY, delta);
 		graphicsHolder.push();
 		graphicsHolder.translate(0, 0, 500);
-		final GuiDrawing guiDrawing = new GuiDrawing(graphicsHolder);
-		guiDrawing.beginDrawingRectangle();
-		guiDrawing.drawRectangle(0, 0, PANEL_WIDTH, height, ARGB_BACKGROUND);
-		guiDrawing.finishDrawingRectangle();
+		final int sidebar = sidebarWidth();
+		TransitUi.rectangle(graphicsHolder, 0, 0, sidebar, height, TransitUi.SURFACE);
+		TransitUi.rectangle(graphicsHolder, sidebar - 1, 0, 1, height, TransitUi.BORDER);
+		final int tab = selectedTab.ordinal();
+		TransitUi.rectangle(graphicsHolder, tab * (sidebar / 3) + 2, SQUARE_SIZE - 1,
+				sidebar / 3 - 4, 2, TransitUi.MTR_ACCENT);
+		TransitUi.rectangle(graphicsHolder, sidebar, height - SQUARE_SIZE * 2 - 5, width - sidebar,
+				SQUARE_SIZE * 2 + 5, TransitUi.INSET);
 		dashboardList.render(graphicsHolder);
 		super.render(graphicsHolder, mouseX, mouseY, delta);
 		graphicsHolder.pop();
@@ -477,7 +485,11 @@ public class DashboardScreen extends ScreenExtension implements IGui {
 		textFieldName.visible = showTextFields;
 		textFieldCustomDestination.visible = showRouteDestinationFields;
 		colorSelector.visible = showTextFields;
-		dashboardList.height = height - SQUARE_SIZE * 2 - (showTextFields || showRouteDestinationFields ? SQUARE_SIZE + TEXT_FIELD_PADDING : 0);
+		dashboardList.height = height - SQUARE_SIZE * 2 - 4 - (showTextFields || showRouteDestinationFields ? SQUARE_SIZE + TEXT_FIELD_PADDING : 0);
+	}
+
+	private int sidebarWidth() {
+		return Math.min(204, Math.max(PANEL_WIDTH, width * 2 / 5));
 	}
 
 	private enum SelectedTab {STATIONS, ROUTES, DEPOTS}

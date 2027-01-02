@@ -36,7 +36,7 @@ public abstract class BlockPIDSBase extends BlockExtension implements DirectionH
 			final BlockEntity entity = world.getBlockEntity(newBlockPos);
 			if (entity != null && entity.data instanceof BlockEntityBase) {
 				((BlockEntityBase) entity.data).markDirty2();
-				Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenPIDSConfigScreen(newBlockPos, ((BlockEntityBase) entity.data).maxArrivals));
+				PacketOpenPIDSConfigScreen.sendOrOpen(world, player, newBlockPos, ((BlockEntityBase) entity.data).maxArrivals);
 			}
 		});
 	}

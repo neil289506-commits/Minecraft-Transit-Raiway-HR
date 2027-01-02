@@ -16,6 +16,10 @@ import java.util.List;
 
 public abstract class BlockPSDAPGDoorBase extends BlockPSDAPGBase implements BlockWithEntity {
 
+	protected BlockPSDAPGDoorBase() {
+		super(org.mtr.mod.Blocks.createDefaultBlockSettings(true).nonOpaque().dynamicShape());
+	}
+
 	public static final BooleanProperty END = BooleanProperty.of("end");
 	public static final BooleanProperty UNLOCKED = BooleanProperty.of("unlocked");
 
@@ -66,13 +70,22 @@ public abstract class BlockPSDAPGDoorBase extends BlockPSDAPGBase implements Blo
 	@Nonnull
 	@Override
 	public VoxelShape getCollisionShape2(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {
-		// The serverside collision shape is always empty, and the clientside collision shape is determined by the vehicle door positions the client sees
-		final BlockEntity entity = world.getBlockEntity(pos);
-		if (entity != null && entity.data instanceof BlockEntityBase && entity.getWorld() != null && entity.getWorld().isClient() && ((BlockEntityBase) entity.data).getDoorValue() == 0) {
-			return super.getCollisionShape2(state, world, pos, context);
-		} else {
-			return VoxelShapes.empty();
+		if (IBlock.getStatePropertySafe(state, UNLOCKED)
+				&& world.data instanceof net.minecraft.world.level.EntityGetter entities) {
+			final var area = new net.minecraft.world.phys.AABB(pos.data).inflate(1);
+			if (!entities.getEntitiesOfClass(org.mtr.mod.entity.TransportEntity.class, area,
+					transport -> transport.opensLandingDoor(pos.data)).isEmpty()) {
+				return VoxelShapes.empty();
+			}
 		}
+		if (world.data instanceof net.minecraft.world.level.Level level) {
+			final boolean upper = IBlock.getStatePropertySafe(state, HALF) == DoubleBlockHalf.UPPER;
+			final BlockPos bottom = upper ? pos.down() : pos;
+			if (BlockEntityBase.receivedRedstonePower(new World(level), bottom, state)) {
+				return VoxelShapes.empty();
+			}
+		}
+		return getOutlineShape2(state, world, pos, context);
 	}
 
 	@Override

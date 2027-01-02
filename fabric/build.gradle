@@ -1,137 +1,117 @@
 import org.apache.tools.ant.filters.ReplaceTokens
 import org.mtr.core.Generator
-import org.mtr.core.WebserverSetup
 import org.mtr.mod.BuildTools
 
 plugins {
-	id "fabric-loom" version "1.10-SNAPSHOT"
+	id "net.fabricmc.fabric-loom" version "1.17.21"
 }
 
 final BuildTools buildTools = new BuildTools(minecraftVersion, "fabric", project)
 
 loom {
 	accessWidenerPath = file("src/main/resources/mtr.accesswidener")
-	runConfigs.configureEach { ideConfigGenerated = true }
-	mixin { setDefaultRefmapName("mtr.refmap.json") }
+}
+
+configurations {
+	// 冒煙測試啟動遊戲時要放進 mods 的相依模組
+	productionMods {
+		transitive = false
+	}
 }
 
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraftVersion}"
-	mappings "net.fabricmc:yarn:${buildTools.getYarnVersion()}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
-	modApi("com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}") { exclude group: "net.fabricmc", module: "fabric-loader" }
-	shadowImplementation "org.mtr:Minecraft-Mappings-fabric-${minecraftVersion}:0.0.1-dev"
-	testImplementation "org.junit.jupiter:junit-jupiter-api:5.+"
-	testImplementation "org.junit.platform:junit-platform-launcher:1.+"
-	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.+"
-
-	if (buildTools.hasJadeSupport()) {
-		modCompileOnly "maven.modrinth:jade:${buildTools.getJadeVersion()}"
-	}
-
-	if (buildTools.hasWthitSupport()) {
-		modCompileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
-	}
-}
-
-repositories {
-	maven { url = "https://maven.terraformersmc.com/" }
+	implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	implementation "com.terraformersmc:modmenu:${modMenuVersion}"
+	// 只併入映射層本身；帶遞移相依會把 Fabric API 等打進成品
+	shadowImplementation(project(":mapping")) { transitive = false }
+	productionMods "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	testImplementation "org.junit.jupiter:junit-jupiter-api:5.14.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.14.4"
+	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.14.4"
 }
 
 java {
-	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(buildTools.javaLanguageVersion))
-	}
 	withSourcesJar()
-	withJavadocJar()
 }
 
 tasks.register("setupWebsiteFiles") {
-//	copy {
-//		outputs.upToDateWhen { false }
-//		from zipTree("../libs/Transport-Simulation-Core-Build-Tools.jar")
-//		into "../buildSrc/src/main/resources"
-//		include "website/*.json", "website/src/styles.css", "website/src/theme.scss"
-//	}
+	doLast {
+		Generator.generateTypeScript(project, "schema/resource", "../website/src/app/entity/generated")
+	}
+}
 
-	Generator.generateTypeScript(project, "schema/resource", "../website/src/app/entity/generated")
+tasks.register("setupWebserverResources") {
+	doLast {
+		buildTools.generateWebsiteResources()
+	}
 }
 
 tasks.register("setupFiles") {
-	copy {
-		outputs.upToDateWhen { false }
-		from "src/main/KeysTemplate.java"
-		into "src/main/java/org/mtr/mod"
-		filter(ReplaceTokens, tokens: ["version": version + "+" + minecraftVersion, "server": testServer, "debug": debug])
-		rename "(.+)Template.java", "\$1.java"
-	}
-
-	copy {
-		outputs.upToDateWhen { false }
-		from "src/main/fabric.mod.template.json"
-		into "src/main/resources"
-		filter(ReplaceTokens, tokens: ["minecraft": minecraftVersion, "version": version])
-		rename "(.+).template.json", "\$1.json"
-	}
-
-	if (buildTools.hasJadeSupport()) {
+	dependsOn("setupWebserverResources")
+	doLast {
 		copy {
-			outputs.upToDateWhen { false }
-			from "src/main/JadeConfigTemplate.java"
-			into "src/main/java/org/mtr/init"
-			rename "(.+)Template.java", "\$1.java"
-		}
-	} else {
-		delete fileTree("src/main/java/org/mtr/init/JadeConfig.java")
-	}
-
-	if (buildTools.hasWthitSupport()) {
-		copy {
-			outputs.upToDateWhen { false }
-			from "src/main/WthitConfigTemplate.java"
-			into "src/main/java/org/mtr/init"
+			from "src/main/KeysTemplate.java"
+			into "src/main/java/org/mtr/mod"
+			filter(ReplaceTokens, tokens: ["version": version + "+" + minecraftVersion, "server": testServer, "debug": debug])
 			rename "(.+)Template.java", "\$1.java"
 		}
 
 		copy {
-			outputs.upToDateWhen { false }
-			from "src/main/wthit_plugins_template.json"
+			from "src/main/fabric.mod.template.json"
 			into "src/main/resources"
-			rename "(.+)_template.json", "\$1.json"
+			filter(ReplaceTokens, tokens: ["minecraft": minecraftVersion, "version": version])
+			rename "(.+).template.json", "\$1.json"
 		}
-	} else {
-		delete fileTree("src/main/java/org/mtr/init/WthitConfig.java")
-		delete fileTree("src/main/resources/wthit_plugins.json")
-	}
 
-	buildTools.downloadTranslations(crowdinApiKey, geminiApiKey)
-	buildTools.generateTranslations()
-	buildTools.copyLootTables("mtr")
-	buildTools.copyLootTables("mtrsteamloco")
-	buildTools.copyFontDefinition()
-	buildTools.copyVehicleTemplates()
-	buildTools.getPatreonList(patreonApiKey)
-	Generator.generateJava(project, "schema/config", "mod/generated/config", false, "mod.config")
-	Generator.generateJava(project, "schema/resource", "mod/generated/resource", false, "core.data", "mod.resource")
-	Generator.generateJava(project, "schema/legacy", "legacy/generated/resource", false)
-	WebserverSetup.setup(project.rootDir, "fabric/", "mod")
+		buildTools.downloadTranslations(crowdinApiKey, geminiApiKey)
+		buildTools.generateTranslations()
+		buildTools.copyLootTables("mtr")
+		buildTools.copyLootTables("mtrsteamloco")
+		buildTools.copyFontDefinition()
+		buildTools.copyVehicleTemplates()
+		buildTools.getPatreonList(patreonApiKey)
+		Generator.generateJava(project, "schema/config", "mod/generated/config", false, "mod.config")
+		Generator.generateJava(project, "schema/resource", "mod/generated/resource", false, "core.data", "mod.resource")
+		Generator.generateJava(project, "schema/legacy", "legacy/generated/resource", false)
+	}
+}
+
+shadowJar {
+	configurations = [project.configurations.shadowImplementation]
+	archiveClassifier = ""
+	relocate "com.logisticscraft", "org.mtr.libraries.com.logisticscraft"
+	relocate "de.javagl", "org.mtr.libraries.de.javagl"
+	exclude excludeAssets == "true" ? "assets" : "abc123"
+}
+
+jar {
+	archiveClassifier = "slim"
 }
 
 build {
+	dependsOn(shadowJar)
 	doLast {
 		buildTools.copyBuildFile(excludeAssets == "true")
 	}
 }
 
-shadowJar {
-	exclude excludeAssets == "true" ? "assets" : "abc123"
+tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	// 用 setFrom 取代預設清單，避免載到沒有打包函式庫的 -slim.jar
+	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
+	runDir.set(layout.projectDirectory.dir("run"))
+	useXVFB.set(false)
+	// 冒煙測試用：啟動後直接連進指定的伺服器
+	if (project.hasProperty("quickPlay")) {
+		programArgs.addAll("--quickPlayMultiplayer", project.property("quickPlay"))
+	}
 }
 
-remapJar {
-	dependsOn(shadowJar)
-	mustRunAfter(shadowJar)
-	inputFile = file(shadowJar.archivePath)
+tasks.register("productionServer", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
+	runDir.set(layout.projectDirectory.dir("run-server"))
+	installerVersion.set("1.1.0")
 }
 
 test {

@@ -32,7 +32,11 @@ public class BlockNode extends BlockWaterloggable implements DirectionHelper, Wa
 	private static final double SHAPE_PADDING = 0.1;
 
 	public BlockNode(TransportMode transportMode) {
-		super(org.mtr.mod.Blocks.createDefaultBlockSettings(true).nonOpaque());
+		this(transportMode, org.mtr.mod.Blocks.createDefaultBlockSettings(true).nonOpaque());
+	}
+
+	protected BlockNode(TransportMode transportMode, BlockSettings settings) {
+		super(settings);
 		this.transportMode = transportMode;
 	}
 

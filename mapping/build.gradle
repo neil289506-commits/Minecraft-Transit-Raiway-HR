@@ -1,0 +1,25 @@
+// MTR 的平台映射層（org.mtr.mapping），原始碼取自 OpenRongMC/Minecraft-Mappings，見 docs/PORTING-26.2.md
+plugins {
+	id "net.fabricmc.fabric-loom" version "1.17.21"
+}
+
+loom {
+	accessWidenerPath = rootProject.file("fabric/src/main/resources/minecraft-mappings.accesswidener")
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	testImplementation "org.junit.jupiter:junit-jupiter:5.14.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.14.4"
+}
+
+test {
+	useJUnitPlatform()
+}
+
+// 映射層只被 fabric 併進成品 jar，本身不需要 fat jar
+tasks.named("shadowJar") {
+	enabled = false
+}

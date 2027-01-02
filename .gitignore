@@ -54,3 +54,6 @@ mtr_custom_resources.json
 **/font/mtr.json
 **/lang/*.json
 !en_us.json
+
+# 26.x 的 mixin 是手寫原始碼，需納入版本控制
+!**/org/mtr/mixin/

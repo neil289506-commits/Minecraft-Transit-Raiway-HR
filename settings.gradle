@@ -1,17 +1,17 @@
 pluginManagement {
 	repositories {
 		maven { url = "https://maven.fabricmc.net/" }
-		maven { url = "https://maven.minecraftforge.net/" }
 		mavenCentral()
 		gradlePluginPortal()
 	}
 }
 
 plugins {
-	id "org.gradle.toolchains.foojay-resolver-convention" version "+"
+	id "org.gradle.toolchains.foojay-resolver-convention" version "1.0.0"
 }
 
+// 本分支只建置 Minecraft 26.2 Fabric；forge 目錄保留原始碼但不參與建置
+include("mapping")
 include("fabric")
-include("forge")
 
 rootProject.name = "Minecraft-Transit-Railway"

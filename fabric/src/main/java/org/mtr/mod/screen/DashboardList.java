@@ -9,7 +9,7 @@ import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.holder.MathHelper;
 import org.mtr.mapping.holder.Screen;
 import org.mtr.mapping.mapper.GraphicsHolder;
-import org.mtr.mapping.mapper.GuiDrawing;
+import org.mtr.mapping.mapper.TransitUi;
 import org.mtr.mapping.mapper.TextFieldWidgetExtension;
 import org.mtr.mapping.mapper.TexturedButtonWidgetExtension;
 import org.mtr.mapping.tool.TextCase;
@@ -50,7 +50,9 @@ public class DashboardList implements IGui {
 
 	private ObjectArrayList<DashboardListItem> dataSorted = new ObjectArrayList<>();
 	private final Int2ObjectAVLTreeMap<DashboardListItem> dataFiltered = new Int2ObjectAVLTreeMap<>();
-	private int hoverIndex, page, totalPages;
+	private int hoverIndex = -1;
+	private int page;
+	private int totalPages = 1;
 
 	private boolean hasFind;
 	private boolean hasDrawArea;
@@ -165,22 +167,22 @@ public class DashboardList implements IGui {
 	}
 
 	public void render(GraphicsHolder graphicsHolder, boolean formatted) {
+		TransitUi.panel(graphicsHolder, x, y, width, height);
 		graphicsHolder.drawCenteredText(String.format("%s/%s", page + 1, totalPages), x + SQUARE_SIZE * 2, y + TEXT_PADDING + TEXT_FIELD_PADDING / 2, ARGB_WHITE);
 		final int itemsToShow = itemsToShow();
+		final IntArrayList sortedKeys = new IntArrayList(dataFiltered.keySet());
+		Collections.sort(sortedKeys);
 		for (int i = 0; i < itemsToShow; i++) {
 			if (i + itemsToShow * page < dataFiltered.size()) {
 				final int drawY = SQUARE_SIZE * i + TEXT_PADDING + TOP_OFFSET;
-				final IntArrayList sortedKeys = new IntArrayList(dataFiltered.keySet());
-				Collections.sort(sortedKeys);
 				final DashboardListItem data = dataFiltered.get(sortedKeys.getInt(i + itemsToShow * page));
 
-				final GuiDrawing guiDrawing = new GuiDrawing(graphicsHolder);
-				guiDrawing.beginDrawingRectangle();
-				guiDrawing.drawRectangle(x + TEXT_PADDING, y + drawY, x + TEXT_PADDING + TEXT_HEIGHT, y + drawY + TEXT_HEIGHT, ARGB_BLACK | data.getColor(formatted));
-				guiDrawing.finishDrawingRectangle();
+				final int background = i == hoverIndex ? 0xFF2D4764 : (i & 1) == 0 ? 0xFF1D3047 : 0xFF1A2B40;
+				TransitUi.rectangle(graphicsHolder, x + 2, y + drawY - TEXT_PADDING + 1, width - 4, SQUARE_SIZE - 2, background);
+				TransitUi.rectangle(graphicsHolder, x + TEXT_PADDING, y + drawY, 3, TEXT_HEIGHT, ARGB_BLACK | data.getColor(formatted));
 
 				final String drawString = IGui.formatStationName(data.getName(formatted));
-				final int textStart = TEXT_PADDING * 2 + TEXT_HEIGHT;
+				final int textStart = TEXT_PADDING * 2 + 3;
 				final int textWidth = GraphicsHolder.getTextWidth(drawString);
 				final int availableSpace = width - textStart;
 				graphicsHolder.push();
@@ -195,6 +197,7 @@ public class DashboardList implements IGui {
 	}
 
 	public void mouseMoved(double mouseX, double mouseY) {
+		hoverIndex = -1;
 		buttonFind.visible = false;
 		buttonDrawArea.visible = false;
 		buttonEdit.visible = false;
@@ -245,7 +248,7 @@ public class DashboardList implements IGui {
 	public int getHoverItemIndex() {
 		final IntArrayList sortedKeys = new IntArrayList(dataFiltered.keySet());
 		Collections.sort(sortedKeys);
-		final int sortedIndex = hoverIndex + itemsToShow() * page;
+		final int sortedIndex = hoverIndex < 0 ? -1 : hoverIndex + itemsToShow() * page;
 		if (sortedIndex >= 0 && sortedIndex < sortedKeys.size()) {
 			return sortedKeys.getInt(sortedIndex);
 		} else {
@@ -297,7 +300,7 @@ public class DashboardList implements IGui {
 	}
 
 	private int itemsToShow() {
-		return (height - TOP_OFFSET) / SQUARE_SIZE;
+		return Math.max(1, (height - TOP_OFFSET) / SQUARE_SIZE);
 	}
 
 	@FunctionalInterface

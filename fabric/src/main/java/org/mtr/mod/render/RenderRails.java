@@ -1,7 +1,5 @@
 package org.mtr.mod.render;
 
-import com.logisticscraft.occlusionculling.OcclusionCullingInstance;
-import com.logisticscraft.occlusionculling.util.Vec3d;
 import org.mtr.core.data.Rail;
 import org.mtr.core.data.TransportMode;
 import org.mtr.core.tool.Angle;
@@ -14,6 +12,7 @@ import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArraySet;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
+import org.mtr.mod.resource.OptimizedRendererWrapper;
 import org.mtr.mod.Init;
 import org.mtr.mod.InitClient;
 import org.mtr.mod.Items;
@@ -26,6 +25,8 @@ import org.mtr.mod.client.IDrawing;
 import org.mtr.mod.client.MinecraftClientData;
 import org.mtr.mod.config.Config;
 import org.mtr.mod.data.IGui;
+import org.mtr.mod.data.PhysicalRails;
+import org.mtr.mod.data.RailBlockGeometry;
 import org.mtr.mod.data.RailType;
 import org.mtr.mod.generated.lang.TranslationProvider;
 import org.mtr.mod.item.ItemBlockClickingBase;
@@ -39,9 +40,20 @@ import org.mtr.mod.resource.RailResource;
 import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.function.BooleanSupplier;
-import java.util.function.Function;
 
 public class RenderRails implements IGui {
+
+	private static boolean hasPhysicalSegment(ClientWorld world, Rail rail, double x, double y, double z) {
+		final var position = net.minecraft.core.BlockPos.containing(x, y + 0.125, z);
+		if (world.data.getBlockEntity(position) instanceof org.mtr.mod.block.BlockPhysicalRail.Data data) {
+			for (final RailBlockGeometry.Part part : data.geometry().parts()) {
+				if (part.steel() && part.owner().equals(rail.getHexId())) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	private static final Identifier IRON_BLOCK_TEXTURE = new Identifier("textures/block/iron_block.png");
 	private static final Identifier METAL_TEXTURE = new Identifier(Init.MOD_ID, "textures/block/metal.png");
@@ -62,21 +74,14 @@ public class RenderRails implements IGui {
 			return;
 		}
 
-		final ObjectArrayList<Function<OcclusionCullingInstance, Runnable>> cullingTasks = new ObjectArrayList<>();
-		final Vector3d cameraPosition = minecraftClient.getGameRendererMapped().getCamera().getPos();
-		final Vec3d camera = new Vec3d(cameraPosition.getXMapped(), cameraPosition.getYMapped(), cameraPosition.getZMapped());
 		final boolean holdingRailRelated = isHoldingRailRelated(clientPlayerEntity);
 
-		// Finding visible rails
+		// Finding rails to render. Occlusion/AABB culling was incorrectly hiding rails
+		// (especially with dynamic FOV / captured matrices); always queue known rails.
 		final ObjectArrayList<Rail> railsToRender = new ObjectArrayList<>();
 		MinecraftClientData.getInstance().railWrapperList.values().forEach(railWrapper -> {
-			cullingTasks.add(occlusionCullingInstance -> {
-				final boolean shouldRender = occlusionCullingInstance.isAABBVisible(railWrapper.startVector, railWrapper.endVector, camera);
-				return () -> railWrapper.shouldRender = shouldRender;
-			});
-			if (railWrapper.shouldRender) {
-				railsToRender.add(railWrapper.getRail());
-			}
+			railWrapper.shouldRender = true;
+			railsToRender.add(railWrapper.getRail());
 		});
 
 		// Ghost rails (when holding brush)
@@ -203,12 +208,8 @@ public class RenderRails implements IGui {
 			}
 		}
 
-		if (!OptimizedRenderer.renderingShadows()) {
-			MainRenderer.WORKER_THREAD.scheduleMTRRails(occlusionCullingInstance -> {
-				final ObjectArrayList<Runnable> tasks = new ObjectArrayList<>();
-				cullingTasks.forEach(occlusionCullingInstanceRunnableFunction -> tasks.add(occlusionCullingInstanceRunnableFunction.apply(occlusionCullingInstance)));
-				minecraftClient.execute(() -> tasks.forEach(Runnable::run));
-			});
+		if (RenderDiagnostics.isEnabled()) {
+			RenderDiagnostics.noteRails(MinecraftClientData.getInstance().railWrapperList.size(), railsToRender.size());
 		}
 	}
 
@@ -240,11 +241,12 @@ public class RenderRails implements IGui {
 	}
 
 	private static void renderRailStandard(ClientWorld clientWorld, Rail rail, float yOffset, RenderState renderState, float railWidth, Identifier defaultTexture, float u1, float v1, float u2, float v2) {
+		final boolean physicalFallback = rail.getTransportMode() == TransportMode.TRAIN && !renderState.hasColor;
 		// Render rail models
-		final boolean[] renderType = {false, false}; // render default rail, rendered something
-		for (final String style : rail.getStyles()) {
+		final boolean[] renderType = {physicalFallback && !rail.getStyles().isEmpty(), false}; // render default rail, rendered something
+		for (final String style : physicalFallback ? Collections.<String>emptyList() : rail.getStyles()) {
 			final String newStyle;
-			if (OptimizedRenderer.hasOptimizedRendering() && Config.getClient().getDefaultRail3D() && rail.getTransportMode() == TransportMode.TRAIN) {
+			if (OptimizedRendererWrapper.isEnabled() && Config.getClient().getDefaultRail3D() && rail.getTransportMode() == TransportMode.TRAIN && !PhysicalRails.isStraight(rail)) {
 				newStyle = style.equals(CustomResourceLoader.DEFAULT_RAIL_ID) ? rail.isSiding() ? CustomResourceLoader.DEFAULT_RAIL_3D_SIDING_ID : CustomResourceLoader.DEFAULT_RAIL_3D_ID : style;
 			} else {
 				newStyle = style;
@@ -278,6 +280,17 @@ public class RenderRails implements IGui {
 
 			final Identifier texture = renderType[1] && !renderType[0] ? IRON_BLOCK_TEXTURE : defaultTexture;
 			renderWithinRenderDistance(rail, (blockPos, x1, z1, x2, z2, x3, z3, x4, z4, y1, y2) -> {
+				if (physicalFallback) {
+					final double x = (x1 + x2 + x3 + x4) / 4;
+					final double y = (y1 + y2) / 2;
+					final double z = (z1 + z2 + z3 + z4) / 4;
+					final double dx = (x1 - x2 + x3 - x4) * RailBlockGeometry.GAUGE_HALF / (4 * railWidth);
+					final double dz = (z1 - z2 + z3 - z4) * RailBlockGeometry.GAUGE_HALF / (4 * railWidth);
+					if (!clientWorld.data.hasChunkAt(blockPos.data) || (hasPhysicalSegment(clientWorld, rail, x + dx, y, z + dz)
+							&& hasPhysicalSegment(clientWorld, rail, x - dx, y, z - dz))) {
+						return;
+					}
+				}
 				final float textureOffset = (((int) (x1 + z1)) % 4) * 0.25F;
 				final int light = renderState == RenderState.FLASHING || renderState == RenderState.COLORED ? GraphicsHolder.getDefaultLight() : LightmapTextureManager.pack(clientWorld.getLightLevel(LightType.getBlockMapped(), blockPos), clientWorld.getLightLevel(LightType.getSkyMapped(), blockPos));
 				MainRenderer.scheduleRender(texture, false, QueuedRenderLayer.EXTERIOR, (graphicsHolder, offset) -> {
@@ -318,19 +331,21 @@ public class RenderRails implements IGui {
 		final Camera camera = MinecraftClient.getInstance().getGameRendererMapped().getCamera();
 		final Vector3d cameraPosition = camera.getPos();
 		final int renderDistance = MinecraftClientHelper.getRenderDistance() * 16;
+		final double cameraX = cameraPosition.getXMapped();
+		final double cameraZ = cameraPosition.getZMapped();
+		final double margin = renderDistance + Math.max(Math.abs(offsetRadius1), Math.abs(offsetRadius2));
+		if (cameraX < rail.railMath.minX - margin || cameraX > rail.railMath.maxX + margin
+				|| cameraZ < rail.railMath.minZ - margin || cameraZ > rail.railMath.maxZ + margin) {
+			return;
+		}
 
 		rail.railMath.render((x1, z1, x2, z2, x3, z3, x4, z4, y1, y2) -> {
-			final BlockPos blockPos = Init.newBlockPos(x1, y1 + LIGHT_REFERENCE_OFFSET, z1);
-			final double distanceToCamera = new Vector3d(x1, 0, z1).distanceTo(new Vector3d(cameraPosition.getXMapped(), 0, cameraPosition.getZMapped())); // Minecraft does not have vertical render distance, no need to compare the Y-axis.
-			if (distanceToCamera <= renderDistance) {
-				if (distanceToCamera < 32) {
-					callback.renderRail(blockPos, x1, z1, x2, z2, x3, z3, x4, z4, y1, y2);
-				} else {
-					final Vector3d rotatedVector = new Vector3d(x1, y1, z1).subtract(cameraPosition).rotateY((float) Math.toRadians(camera.getYaw())).rotateX((float) Math.toRadians(camera.getPitch()));
-					if (rotatedVector.getZMapped() > 0) {
-						callback.renderRail(blockPos, x1, z1, x2, z2, x3, z3, x4, z4, y1, y2);
-					}
-				}
+			final double dx = x1 - cameraX;
+			final double dz = z1 - cameraZ;
+			if (dx * dx + dz * dz <= renderDistance * renderDistance) {
+				final BlockPos blockPos = Init.newBlockPos(x1, y1 + LIGHT_REFERENCE_OFFSET, z1);
+				// Do not frustum-cull by camera pitch/yaw — that hid rails behind / beside the player.
+				callback.renderRail(blockPos, x1, z1, x2, z2, x3, z3, x4, z4, y1, y2);
 			}
 		}, interval, offsetRadius1, offsetRadius2);
 	}

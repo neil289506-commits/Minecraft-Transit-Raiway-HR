@@ -3,7 +3,7 @@
 		<div *ngTemplateOutlet="content"></div>
 	</div>
 } @else if (clickable) {
-	<div class="column gap-small center square clickable" matRipple (click)="onClick()">
+	<div class="column gap-small center square clickable" matRipple role="button" tabindex="0" (click)="onClick()" (keydown.enter)="onClick()" (keydown.space)="$event.preventDefault(); onClick()">
 		<div *ngTemplateOutlet="content"></div>
 	</div>
 } @else {

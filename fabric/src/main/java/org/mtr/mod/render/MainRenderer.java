@@ -25,10 +25,54 @@ import java.awt.*;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+/**
+ * World overlay renderer (rails, lifts, and other scheduled world geometry).
+ * <p>
+ * On 1.21+, MTR 4.1 style: draw only from {@code WorldRenderEvents.AFTER_ENTITIES}
+ * with offset = this frame's {@link Camera} world position. The dummy
+ * {@link EntityRendering} path is intentionally a no-op — its PoseStack is
+ * entity-relative and {@code getEyePosition} is not the camera, which caused
+ * rails to float/flicker when walking or flying.
+ */
 public class MainRenderer extends EntityRenderer<EntityRendering> implements IGui {
 
 	private static long timerMillis;
 	private static long lastRenderedMillis;
+	private static long lastVehicleExtractionMillis;
+	private static java.util.List<ModelCommand> entityCommands;
+
+	static void extractVehicles(Vector3d cameraPosition) {
+		final ClientPlayerEntity player = MinecraftClient.getInstance().getPlayerMapped();
+		if (player == null) return;
+		final long elapsed = lastVehicleExtractionMillis == 0 ? 0 : Math.max(0, getMillisElapsed(lastVehicleExtractionMillis));
+		lastVehicleExtractionMillis = InitClient.getGameMillis();
+		final MinecraftClientData data = MinecraftClientData.getInstance();
+		data.blockedRailIds.clear();
+		data.vehicles.forEach(vehicle -> vehicle.simulate(elapsed));
+		RenderVehicles.render(elapsed, player.getPos().subtract(cameraPosition));
+	}
+
+	static void captureEntityCommands(TransportEntityRenderer.State state, Runnable prepare) {
+		final var previous = entityCommands;
+		entityCommands = state.commands;
+		try {
+			prepare.run();
+		} finally {
+			entityCommands = previous;
+		}
+	}
+
+	static void submitEntityCommands(java.util.List<ModelCommand> commands, GraphicsHolder graphics, Vector3d origin) {
+		commands.sort(java.util.Comparator.comparing(ModelCommand::priority).thenComparing(ModelCommand::layer));
+		for (final ModelCommand command : commands) {
+			final RenderLayer layer = modelLayer(command.texture(), command.layer());
+			if (layer != null) graphics.createVertexConsumer(layer);
+			command.draw().accept(graphics, origin);
+		}
+	}
+
+	record ModelCommand(Identifier texture, boolean priority, QueuedRenderLayer layer, BiConsumer<GraphicsHolder, Vector3d> draw) {}
+
 
 	public static final WorkerThread WORKER_THREAD = new WorkerThread();
 
@@ -59,12 +103,13 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 
 	@Override
 	public void render(EntityRendering entityRendering, float yaw, float tickDelta, GraphicsHolder graphicsHolder, int i) {
-		render(graphicsHolder, entityRendering.getCameraPosVec2(tickDelta));
+		// 4.1-style: never draw from EntityRenderer. Pose here is entity-relative and
+		// getCameraPosVec2 (== getEyePosition) is not Camera.position() on 1.21.11.
 	}
 
 	@Override
 	public boolean shouldRender2(EntityRendering entity, Frustum frustum, double x, double y, double z) {
-		return true;
+		return false;
 	}
 
 	@Nonnull
@@ -73,6 +118,11 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 		return new Identifier("");
 	}
 
+	/**
+	 * @param offset this frame's camera world position ({@code Camera.position()}).
+	 *               Vertices must be {@code worldPos - offset} because AFTER_ENTITIES
+	 *               PoseStack origin is the camera.
+	 */
 	public static void render(GraphicsHolder graphicsHolder, Vector3d offset) {
 		final MinecraftClient minecraftClient = MinecraftClient.getInstance();
 		final ClientWorld clientWorld = minecraftClient.getWorldMapped();
@@ -82,37 +132,49 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 			return;
 		}
 
-		final long millisElapsed;
+		// Never draw into Iris/shader shadow cameras (wrong offset → floating ghosts).
 		if (OptimizedRenderer.renderingShadows()) {
-			if (Config.getClient().getDisableShadowsForShaders()) {
-				return;
-			}
-			millisElapsed = 0;
-		} else {
-			millisElapsed = getMillisElapsed();
-			timerMillis += millisElapsed;
-
-			MinecraftClientData.getInstance().blockedRailIds.clear();
-			MinecraftClientData.getInstance().vehicles.forEach(vehicle -> vehicle.simulate(millisElapsed));
-			MinecraftClientData.getInstance().lifts.forEach(lift -> {
-				lift.tick(millisElapsed);
-				if (VehicleRidingMovement.isRiding(lift.getId()) && VehicleRidingMovement.showShiftProgressBar()) {
-					clientPlayerEntity.sendMessage(TranslationProvider.GUI_MTR_PRESS_TO_SELECT_FLOOR.getText(KeyBindings.LIFT_MENU.getBoundKeyLocalizedText().getString()), true);
-				}
-			});
-			lastRenderedMillis = InitClient.getGameMillis();
-			WORKER_THREAD.start();
-			DynamicTextureCache.instance.tick();
-			// Tick the riding cool down (dismount player if they are no longer riding a vehicle) and store the player offset cache
-			VehicleRidingMovement.tick();
-			ArrivalsCacheClient.INSTANCE.tick();
+			return;
 		}
 
-		final Vector3d cameraShakeOffset = clientPlayerEntity.getPos().subtract(offset);
-		RenderVehicles.render(millisElapsed, cameraShakeOffset);
-		RenderLifts.render(millisElapsed, cameraShakeOffset);
-		RenderRails.render();
+		final long millisElapsed = getMillisElapsed(lastRenderedMillis);
+		timerMillis += millisElapsed;
 
+		MinecraftClientData.getInstance().lifts.forEach(lift -> {
+			lift.tick(millisElapsed);
+			if (VehicleRidingMovement.isRiding(lift.getId()) && VehicleRidingMovement.showShiftProgressBar()) {
+				clientPlayerEntity.sendMessage(TranslationProvider.GUI_MTR_PRESS_TO_SELECT_FLOOR.getText(KeyBindings.LIFT_MENU.getBoundKeyLocalizedText().getString()), true);
+			}
+		});
+		lastRenderedMillis = InitClient.getGameMillis();
+		WORKER_THREAD.start();
+		DynamicTextureCache.instance.tick();
+		VehicleRidingMovement.tick();
+		ArrivalsCacheClient.INSTANCE.tick();
+
+		// Riding camera shake only — still relative to real camera, not feet position alone.
+		final Vector3d cameraShakeOffset = clientPlayerEntity.getPos().subtract(offset);
+		RenderLifts.renderTrackDiagnostics();
+		RenderRails.render();
+		RenderLiftLinks.render();
+		RenderDiagnostics.noteVehiclesAndLifts(MinecraftClientData.getInstance().vehicles.size(), MinecraftClientData.getInstance().lifts.size());
+		flushQueuedRenders(graphicsHolder, offset);
+		RenderDiagnostics.logFrame(offset, cameraShakeOffset);
+	}
+
+	/**
+	 * Flush optimized (shader) rail/vehicle draws after the translucent world pass starts,
+	 * using captured view/projection matrices from LevelRenderer.
+	 */
+	public static void flushOptimizedRenderer() {
+		if (OptimizedRenderer.renderingShadows()) {
+			return;
+		}
+		CustomResourceLoader.OPTIMIZED_RENDERER_WRAPPER.render(!Config.getClient().getHideTranslucentParts());
+		RailVanishProbe.onWorldRendered();
+	}
+
+	private static void flushQueuedRenders(GraphicsHolder graphicsHolder, Vector3d offset) {
 		for (int i = 0; i < TOTAL_RENDER_STAGES; i++) {
 			for (int j = 0; j < QueuedRenderLayer.values().length; j++) {
 				CURRENT_RENDERS.get(i).get(j).clear();
@@ -125,36 +187,7 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 			for (int j = 0; j < QueuedRenderLayer.values().length; j++) {
 				final QueuedRenderLayer queuedRenderLayer = QueuedRenderLayer.values()[j];
 				CURRENT_RENDERS.get(i).get(j).forEach((key, value) -> {
-					final RenderLayer renderLayer;
-					switch (queuedRenderLayer) {
-						case LIGHT:
-							renderLayer = MoreRenderLayers.getLight(key, false);
-							break;
-						case LIGHT_TRANSLUCENT:
-							renderLayer = MoreRenderLayers.getLight(key, true);
-							break;
-						case LIGHT_2:
-							renderLayer = MoreRenderLayers.getLight2(key);
-							break;
-						case INTERIOR:
-							renderLayer = MoreRenderLayers.getInterior(key);
-							break;
-						case INTERIOR_TRANSLUCENT:
-							renderLayer = MoreRenderLayers.getInteriorTranslucent(key);
-							break;
-						case EXTERIOR:
-							renderLayer = MoreRenderLayers.getExterior(key);
-							break;
-						case EXTERIOR_TRANSLUCENT:
-							renderLayer = MoreRenderLayers.getExteriorTranslucent(key);
-							break;
-						case LINES:
-							renderLayer = RenderLayer.getLines();
-							break;
-						default:
-							renderLayer = null;
-							break;
-					}
+					final RenderLayer renderLayer = modelLayer(key, queuedRenderLayer);
 					if (renderLayer != null) {
 						graphicsHolder.createVertexConsumer(renderLayer);
 					}
@@ -162,12 +195,26 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 				});
 			}
 		}
+	}
 
-		CustomResourceLoader.OPTIMIZED_RENDERER_WRAPPER.render(!Config.getClient().getHideTranslucentParts());
+	private static RenderLayer modelLayer(Identifier texture, QueuedRenderLayer layer) {
+		return switch (layer) {
+			case LIGHT -> MoreRenderLayers.getLight(texture, false);
+			case LIGHT_TRANSLUCENT -> MoreRenderLayers.getLight(texture, true);
+			case LIGHT_2 -> MoreRenderLayers.getLight2(texture);
+			case INTERIOR -> MoreRenderLayers.getInterior(texture);
+			case INTERIOR_TRANSLUCENT -> MoreRenderLayers.getInteriorTranslucent(texture);
+			case EXTERIOR -> MoreRenderLayers.getExterior(texture);
+			case EXTERIOR_TRANSLUCENT -> MoreRenderLayers.getExteriorTranslucent(texture);
+			case LINES -> RenderLayer.getLines();
+			default -> null;
+		};
 	}
 
 	public static void scheduleRender(@Nullable Identifier identifier, boolean priority, QueuedRenderLayer queuedRenderLayer, BiConsumer<GraphicsHolder, Vector3d> callback) {
-		if (identifier != null) {
+		if (identifier != null && entityCommands != null) {
+			entityCommands.add(new ModelCommand(identifier, priority, queuedRenderLayer, callback));
+		} else if (identifier != null) {
 			RENDERS.get(priority ? 1 : 0).get(queuedRenderLayer.ordinal()).computeIfAbsent(identifier, key -> new ObjectArrayList<>()).add(callback);
 		}
 	}
@@ -181,11 +228,6 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 		CURRENT_RENDERS.forEach(renderForPriority -> renderForPriority.forEach(renderForPriorityAndQueuedRenderLayer -> renderForPriorityAndQueuedRenderLayer.remove(identifier)));
 	}
 
-	/**
-	 * Get a continuously ticking timer for rendering, suitable for animations.
-	 *
-	 * @return a value in milliseconds representing the time elapsed, incremented when {@link MainRenderer#render(GraphicsHolder, Vector3d)} gets invoked
-	 */
 	public static long getTimerMillis() {
 		return timerMillis;
 	}
@@ -211,8 +253,8 @@ public class MainRenderer extends EntityRenderer<EntityRendering> implements IGu
 		).getRGB();
 	}
 
-	private static long getMillisElapsed() {
-		final long millisElapsed = InitClient.getGameMillis() - lastRenderedMillis;
+	private static long getMillisElapsed(long previousMillis) {
+		final long millisElapsed = InitClient.getGameMillis() - previousMillis;
 		final long gameMillisElapsed = (long) (MinecraftClient.getInstance().getLastFrameDuration() * 50);
 		return Math.abs(gameMillisElapsed - millisElapsed) < 50 ? gameMillisElapsed : millisElapsed;
 	}

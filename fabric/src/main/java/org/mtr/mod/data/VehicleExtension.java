@@ -83,7 +83,7 @@ public class VehicleExtension extends Vehicle implements Utilities {
 		final String nextRouteDestination = vehicleExtraData.getNextRouteDestination();
 		final long thisRouteId = vehicleExtraData.getThisRouteId();
 
-		if (VehicleRidingMovement.isRiding(id)) {
+		if (VehicleRidingMovement.isPassengerOf(id)) {
 			// Render client action bar floating text
 			if (VehicleRidingMovement.showShiftProgressBar()) {
 				if (speed * MILLIS_PER_SECOND > 5 || thisRouteName.isEmpty() || thisStationName.isEmpty() || thisRouteDestination.isEmpty()) {
@@ -216,7 +216,7 @@ public class VehicleExtension extends Vehicle implements Utilities {
 					if (BlockTrainSensorBase.matchesFilter(new World(clientWorld.data), offsetBlockPos, thisRouteId, speed)) {
 						if (block.data instanceof BlockTrainRedstoneSensor && IBlock.getStatePropertySafe(blockState, BlockTrainRedstoneSensor.POWERED) < 2) {
 							InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketTurnOnBlockEntity(offsetBlockPos));
-						} else if (block.data instanceof BlockTrainAnnouncer && VehicleRidingMovement.isRiding(id)) {
+						} else if (block.data instanceof BlockTrainAnnouncer && VehicleRidingMovement.isPassengerOf(id)) {
 							final BlockEntity blockEntity = clientWorld.getBlockEntity(offsetBlockPos);
 							if (blockEntity != null && blockEntity.data instanceof BlockTrainAnnouncer.BlockEntity) {
 								((BlockTrainAnnouncer.BlockEntity) blockEntity.data).announce();

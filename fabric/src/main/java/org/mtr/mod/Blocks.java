@@ -29,7 +29,8 @@ public final class Blocks {
 		REGISTERED_IDENTIFIERS = new ObjectAVLTreeSet<>();
 
 		// Nodes
-		RAIL_NODE = registerBlockWithBlockItem(new Identifier(Init.MOD_ID, "rail"), () -> new Block(new BlockNode(TransportMode.TRAIN)), CreativeModeTabs.CORE);
+		RAIL_NODE = registerBlockWithBlockItem(new Identifier(Init.MOD_ID, "rail"), () -> new Block(new BlockPhysicalRail.Node()), CreativeModeTabs.CORE);
+		PHYSICAL_RAIL = registerBlock(new Identifier(Init.MOD_ID, "physical_rail"), () -> new Block(new BlockPhysicalRail()));
 		BOAT_NODE = registerBlock(new Identifier(Init.MOD_ID, "boat_node"), () -> new Block(new BlockNode(TransportMode.BOAT)));
 		CABLE_CAR_NODE_LOWER = registerBlockWithBlockItem(new Identifier(Init.MOD_ID, "cable_car_node_lower"), () -> new Block(new BlockNode.BlockContinuousMovementNode(false, false)), CreativeModeTabs.CORE);
 		CABLE_CAR_NODE_UPPER = registerBlockWithBlockItem(new Identifier(Init.MOD_ID, "cable_car_node_upper"), () -> new Block(new BlockNode.BlockContinuousMovementNode(true, false)), CreativeModeTabs.CORE);
@@ -328,6 +329,7 @@ public final class Blocks {
 	public static final BlockRegistryObject PSD_GLASS_END_2;
 	public static final BlockRegistryObject PSD_TOP;
 	public static final BlockRegistryObject RAIL_NODE;
+	public static final BlockRegistryObject PHYSICAL_RAIL;
 	public static final BlockRegistryObject RAILWAY_SIGN_2_EVEN;
 	public static final BlockRegistryObject RAILWAY_SIGN_2_ODD;
 	public static final BlockRegistryObject RAILWAY_SIGN_3_EVEN;

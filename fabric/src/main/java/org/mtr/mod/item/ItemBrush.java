@@ -17,19 +17,20 @@ public class ItemBrush extends ItemExtension {
 	}
 
 	/**
-	 * Behaviour for shift-clicking on a block can't be defined in the {@link Block#onUse(BlockState, World, BlockPos, PlayerEntity, Hand, BlockHitResult)} method, so that behaviour is defined here instead.
+	 * Shift-click on a rail node applies last styles (cannot be done in {@link Block#onUse}).
+	 * Non-shift must {@link ActionResult#PASS} so {@code BlockNode.onUse2} can open the rail editor.
 	 */
 	@Nonnull
 	@Override
 	public ActionResult useOnBlock2(ItemUsageContext context) {
 		final World world = context.getWorld();
 		final PlayerEntity playerEntity = context.getPlayer();
-		if (world.isClient() && playerEntity != null && world.getBlockState(context.getBlockPos()).getBlock().data instanceof BlockNode) {
+		if (world.isClient() && playerEntity != null && playerEntity.isSneaking() && world.getBlockState(context.getBlockPos()).getBlock().data instanceof BlockNode) {
 			final ObjectObjectImmutablePair<Rail, BlockPos> railAndBlockPos = MinecraftClientData.getInstance().getFacingRailAndBlockPos(false);
 			if (railAndBlockPos != null) {
 				return PacketUpdateLastRailStyles.CLIENT_CACHE.canApplyStylesToRail(playerEntity.getUuid(), railAndBlockPos.left(), true) ? ActionResult.SUCCESS : ActionResult.FAIL;
 			}
 		}
-		return super.useOnBlock2(context);
+		return ActionResult.getPassMapped();
 	}
 }

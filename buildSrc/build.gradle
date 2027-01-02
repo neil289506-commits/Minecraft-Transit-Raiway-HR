@@ -6,7 +6,7 @@ dependencies {
 	implementation "com.google.code.gson:gson:+"
 	implementation "com.github.crowdin:crowdin-api-client-java:1.26.1"
 	implementation "it.unimi.dsi:fastutil:+"
-	implementation "commons-io:commons-io:+"
+	implementation "commons-io:commons-io:2.15.1"
 	implementation "org.apache.httpcomponents:httpmime:+"
 	implementation "org.mtr:Minecraft-Mod-API-Tools:0.0.1"
 	implementation "org.mtr:Minecraft-Mappings-common:0.0.1"
@@ -19,7 +19,6 @@ repositories {
 }
 
 java {
-	toolchain {
-		languageVersion.set(JavaLanguageVersion.of(21))
-	}
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
 }

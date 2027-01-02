@@ -8,11 +8,19 @@ import javax.annotation.Nullable;
 
 public final class OptimizedRendererWrapper implements IGui {
 
+	private static final boolean USE_OPTIMIZED_RENDERER = !Boolean.getBoolean("mtr.disableOptimizedRenderer")
+			&& OptimizedRenderer.hasOptimizedRendering();
+
+	public static boolean isEnabled() {
+		return USE_OPTIMIZED_RENDERER;
+	}
+
+
 	@Nullable
 	private final OptimizedRenderer optimizedRenderer;
 
 	public OptimizedRendererWrapper() {
-		this.optimizedRenderer = OptimizedRenderer.hasOptimizedRendering() ? new OptimizedRenderer() : null;
+		this.optimizedRenderer = OptimizedRendererWrapper.isEnabled() ? new OptimizedRenderer() : null;
 	}
 
 	public void beginReload() {
@@ -29,6 +37,7 @@ public final class OptimizedRendererWrapper implements IGui {
 
 	public void queue(OptimizedModelWrapper optimizedModel, GraphicsHolder graphicsHolder, int light) {
 		if (optimizedRenderer != null && optimizedModel.optimizedModel != null) {
+			optimizedRenderer.setRenderTranslucent(!org.mtr.mod.config.Config.getClient().getHideTranslucentParts());
 			optimizedRenderer.queue(optimizedModel.optimizedModel, graphicsHolder, ARGB_WHITE, light);
 		}
 	}

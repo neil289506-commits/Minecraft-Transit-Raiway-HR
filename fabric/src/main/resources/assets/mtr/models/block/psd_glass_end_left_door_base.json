@@ -1,5 +1,5 @@
 {
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"textures": {
 		"black": "mtr:block/black",
 		"particle": "mtr:item/psd_glass_end_1"

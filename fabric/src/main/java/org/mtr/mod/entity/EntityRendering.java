@@ -16,6 +16,7 @@ public class EntityRendering extends EntityExtension {
 
 	public EntityRendering(World world) {
 		super(EntityTypes.RENDERING.get(), world);
+		setId2(-getId2());
 	}
 
 	@Override

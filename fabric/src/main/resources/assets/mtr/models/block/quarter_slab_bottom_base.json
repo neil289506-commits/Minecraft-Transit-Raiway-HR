@@ -2,7 +2,7 @@
 	"textures": {
 		"particle": "#top"
 	},
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"elements": [
 		{
 			"from": [ 0, 0, 0 ],

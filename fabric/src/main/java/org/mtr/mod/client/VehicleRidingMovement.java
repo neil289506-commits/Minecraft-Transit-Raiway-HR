@@ -14,6 +14,8 @@ import org.mtr.mod.generated.lang.TranslationProvider;
 import org.mtr.mod.item.ItemDepotDriverKey;
 import org.mtr.mod.item.ItemDriverKey;
 import org.mtr.mod.packet.PacketUpdateVehicleRidingEntities;
+import org.mtr.mod.packet.PacketTrainControls;
+import org.mtr.mod.entity.TransportEntity;
 import org.mtr.mod.render.PositionAndRotation;
 import org.mtr.mod.render.RenderVehicleHelper;
 import org.mtr.mod.screen.LiftSelectionScreen;
@@ -49,6 +51,13 @@ public class VehicleRidingMovement {
 	private static int pressingDoorsTicks = 0;
 	private static int pressingAtoTicks = 0;
 	private static int doorOverrideTicks;
+	private static int nativeTrainKeys;
+
+	public static boolean isPassengerOf(long transportId) {
+		final ClientPlayerEntity player = MinecraftClient.getInstance().getPlayerMapped();
+		return isRiding(transportId) || player != null && player.data.getVehicle() instanceof TransportEntity transport
+				&& transport.transportId() == transportId;
+	}
 
 	public static final int SEND_UPDATE_FREQUENCY = 1000;
 	private static final float VEHICLE_WALKING_SPEED_MULTIPLIER = 0.005F;
@@ -56,8 +65,40 @@ public class VehicleRidingMovement {
 	private static final int SHIFT_ACTIVATE_TICKS = 30;
 	private static final int DISMOUNT_PROGRESS_BAR_LENGTH = 30;
 
+	public static boolean hasNativeTransport(ClientPlayerEntity player) {
+		return player.data.getVehicle() instanceof org.mtr.mod.entity.TransportEntity;
+	}
+
 	public static void tick() {
 		final MinecraftClient minecraftClient = MinecraftClient.getInstance();
+		final ClientPlayerEntity player = minecraftClient.getPlayerMapped();
+		if (player != null && player.data.getVehicle() instanceof org.mtr.mod.entity.TransportEntity transport) {
+			if (ridingVehicleId != 0) {
+				sendUpdate(true);
+				ridingVehicleId = 0;
+				ridingDepotId = 0;
+				ridingSidingId = 0;
+				ridingPositionCache = null;
+				ridingPositionCacheOld = null;
+			}
+			if (transport.carIndex() < 0 && KeyBindings.LIFT_MENU.isPressed()
+					&& MinecraftClientData.getLift(transport.transportId()) != null) {
+				final Screen currentScreen = minecraftClient.getCurrentScreenMapped();
+				if (currentScreen == null || !(currentScreen.data instanceof LiftSelectionScreen)) {
+					minecraftClient.openScreen(new Screen(new LiftSelectionScreen(transport.transportId())));
+				}
+			}
+			if (transport.carIndex() >= 0) {
+				final int keys = (KeyBindings.TRAIN_ACCELERATE.isPressed() ? PacketTrainControls.ACCELERATE : 0)
+						| (KeyBindings.TRAIN_BRAKE.isPressed() ? PacketTrainControls.BRAKE : 0)
+						| (KeyBindings.TRAIN_TOGGLE_DOORS.isPressed() ? PacketTrainControls.TOGGLE_DOORS : 0);
+				final int pressed = keys & ~nativeTrainKeys;
+				nativeTrainKeys = keys;
+				if (pressed != 0) InitClient.REGISTRY_CLIENT.sendPacketToServer(new PacketTrainControls(pressed));
+			}
+			return;
+		}
+		nativeTrainKeys = 0;
 		final ItemDriverKey driverKey = getValidHoldingKey(ridingDepotId);
 
 		if (ridingVehicleCooldown < RIDING_COOLDOWN && shiftHoldingTicks < SHIFT_ACTIVATE_TICKS) {

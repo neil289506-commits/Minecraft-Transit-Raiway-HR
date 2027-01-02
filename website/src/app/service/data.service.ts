@@ -109,7 +109,7 @@ export class DataService {
 	}
 
 	public static getUrl(endpoint: string) {
-		const pathName = document.location.pathname;
-		return `${document.location.origin}${pathName.substring(0, pathName.length - 8)}mtr/api/creator/${endpoint}`;
+		const basePath = new URL(document.baseURI).pathname.replace(/\/creator\/?$/, "/");
+		return new URL(`${basePath}mtr/api/creator/${endpoint}`, document.location.origin).toString();
 	}
 }

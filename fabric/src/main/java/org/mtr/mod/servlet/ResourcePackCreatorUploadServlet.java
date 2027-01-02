@@ -5,6 +5,12 @@ import org.mtr.core.serializer.JsonReader;
 import org.mtr.core.tool.Utilities;
 import org.mtr.legacy.resource.CustomResourcesConverter;
 import org.mtr.libraries.com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.metadata.pack.PackMetadataSection;
+import net.minecraft.util.InclusiveRange;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectAVLTreeMap;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.Object2ObjectMap;
@@ -218,12 +224,9 @@ public final class ResourcePackCreatorUploadServlet extends AbstractResourcePack
 					IOUtils.write(Utilities.getJsonObjectFromData(customResources).toString(), zipOutputStream, StandardCharsets.UTF_8);
 
 					zipOutputStream.putNextEntry(new ZipEntry("pack.mcmeta"));
-					final JsonObject packInfoObject = new JsonObject();
-					packInfoObject.addProperty("pack_format", ResourceManagerHelper.getResourcePackVersion());
-					packInfoObject.addProperty("description", description);
-					final JsonObject packObject = new JsonObject();
-					packObject.add("pack", packInfoObject);
-					IOUtils.write(Utilities.prettyPrint(packObject), zipOutputStream, StandardCharsets.UTF_8);
+					final var packObject = new com.google.gson.JsonObject();
+					packObject.add(PackMetadataSection.CLIENT_TYPE.name(), encodePackMetadata(description));
+					IOUtils.write(packObject.toString(), zipOutputStream, StandardCharsets.UTF_8);
 
 					ResourceManagerHelper.readResource(new Identifier(Init.MOD_ID, "textures/block/sign/logo_grayscale.png"), inputStream -> {
 						try {
@@ -244,6 +247,12 @@ public final class ResourcePackCreatorUploadServlet extends AbstractResourcePack
 		} else {
 			returnErrorResponse(httpServletResponse, asyncContext);
 		}
+	}
+
+	public static com.google.gson.JsonElement encodePackMetadata(String description) {
+		final var format = SharedConstants.getCurrentVersion().packVersion(PackType.CLIENT_RESOURCES);
+		final var metadata = new PackMetadataSection(Component.literal(description), new InclusiveRange<>(format));
+		return PackMetadataSection.CLIENT_TYPE.codec().encodeStart(JsonOps.INSTANCE, metadata).getOrThrow();
 	}
 
 	private static <T> void writeToZipOutputStream(Object2ObjectMap<String, T> dataMap, ZipOutputStream zipOutputStream, DataConsumer<T> writeData) {
