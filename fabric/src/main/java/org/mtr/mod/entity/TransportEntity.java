@@ -401,15 +401,21 @@ public final class TransportEntity extends Entity {
 		reapplyPosition();
 	}
 
+	// 26.2 沒有 LinearInterpolationHandler，改由實體自己持有插值器
+	private final InterpolationHandler interpolationHandler = new InterpolationHandler(this, 3);
+
 	@Override
-	protected InterpolationHandler createInterpolationHandler() {
-		return net.minecraft.world.entity.LinearInterpolationHandler.create(this, 3);
+	public InterpolationHandler getInterpolation() {
+		return interpolationHandler;
 	}
 
 	@Override
 	public void tick() {
 		super.tick();
-		if (level().isClientSide()) reapplyPosition();
+		if (level().isClientSide()) {
+			interpolationHandler.interpolate();
+			reapplyPosition();
+		}
 		if (!level().isClientSide()) {
 			boardPlayersInside();
 			updateRiderOffsets();

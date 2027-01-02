@@ -21,7 +21,7 @@ public abstract class ClientWorldRenderingMixin {
    )
    private void getEntities(CallbackInfoReturnable<Iterable<Entity>> callbackInfoReturnable) {
       if (RegistryClient.worldRenderingEntity != null) {
-         EntityExtension entity = RegistryClient.worldRenderingEntity.apply(new World((ClientLevel)this));
+         EntityExtension entity = RegistryClient.worldRenderingEntity.apply(new World((ClientLevel)(Object)this));
          if (entity != null) {
             List<Entity> entities = Lists.newArrayList((Iterable)callbackInfoReturnable.getReturnValue());
             entities.add(entity);
