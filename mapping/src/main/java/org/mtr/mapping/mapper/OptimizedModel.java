@@ -91,7 +91,7 @@ public final class OptimizedModel extends DummyClass {
                PoseStack matrixStack = new PoseStack();
                matrixStack.translate(x, y, z);
                if (flipped) {
-                  matrixStack.rotate(Axis.YP.rotationDegrees(180.0F));
+                  matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F));
                }
 
                modelPart.modelPart.render(matrixStack, capturingVertexConsumer, light, OverlayTexture.getNoOverlayMapped());

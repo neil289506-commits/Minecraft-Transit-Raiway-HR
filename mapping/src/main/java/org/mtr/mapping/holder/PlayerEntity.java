@@ -173,12 +173,12 @@ public final class PlayerEntity extends HolderBase<Player> {
 
    @MappedMethod
    public void swing(Hand interactionHand) {
-      ((Player)this.data).swing(interactionHand.data, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+      ((Player)this.data).swing(interactionHand.data);
    }
 
    @MappedMethod
    public void swing(Hand interactionHand, boolean bl) {
-      ((Player)this.data).swing(interactionHand.data, net.minecraft.world.item.component.SwingAnimation.DEFAULT, bl);
+      ((Player)this.data).swing(interactionHand.data, bl);
    }
 
    @MappedMethod

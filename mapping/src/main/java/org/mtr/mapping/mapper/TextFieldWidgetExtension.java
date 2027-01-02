@@ -192,7 +192,7 @@ public class TextFieldWidgetExtension extends TextFieldWidgetAbstractMapping {
 
    @MappedMethod
    public boolean keyPressed2(int keyCode, int scanCode, int modifiers) {
-      return super.keyPressed2(new KeyEvent(LegacyInput.keyToNative(keyCode), keyCode, LegacyInput.modifiersToNative(modifiers)));
+      return super.keyPressed2(new KeyEvent(LegacyInput.keyToNative(keyCode), 0, LegacyInput.modifiersToNative(modifiers)));
    }
 
    @Deprecated

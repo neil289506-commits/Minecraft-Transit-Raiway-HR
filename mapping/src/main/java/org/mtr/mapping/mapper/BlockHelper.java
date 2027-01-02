@@ -66,7 +66,7 @@ public interface BlockHelper extends DummyInterface {
 
    @MappedMethod
    static BlockSettings createBlockSettings(boolean blockPiston, boolean forceSolid) {
-      Properties settings = Properties.of().pushReaction(blockPiston ? PushReaction.IMMOVEABLE : PushReaction.PUSH_PULL);
+      Properties settings = Properties.of().pushReaction(blockPiston ? PushReaction.BLOCK : PushReaction.NORMAL);
       return new BlockSettings(forceSolid ? settings.forceSolidOn() : settings);
    }
 

@@ -132,7 +132,7 @@ public final class RegistryClient extends DummyClass {
             return new Category(identifier);
          }
       });
-      return new KeyBinding(KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, Type.KEYBOARD, org.mtr.mapping.mapper.LegacyInput.keyToNative(key), category)));
+      return new KeyBinding(KeyMappingHelper.registerKeyMapping(new KeyMapping(translationKey, Type.KEYSYM, org.mtr.mapping.mapper.LegacyInput.keyToNative(key), category)));
    }
 
    @MappedMethod

@@ -53,7 +53,7 @@ public abstract class EntityRenderer<T extends EntityExtension> extends net.mine
 
    @MappedMethod
    public boolean shouldRender2(T entity, org.mtr.mapping.holder.Frustum frustum, double x, double y, double z) {
-      return super.shouldRender(entity, (Frustum)frustum.data, x, y, z, 0);
+      return super.shouldRender(entity, (Frustum)frustum.data, x, y, z);
    }
 
    private static final class StoredEntityRenderState extends EntityRenderState { EntityExtension entity; float tickDelta, yaw; }

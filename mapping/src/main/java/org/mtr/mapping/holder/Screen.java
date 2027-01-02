@@ -22,7 +22,7 @@ public final class Screen extends HolderBase<net.minecraft.client.gui.screens.Sc
    @MappedMethod
    public static boolean hasShiftDown() {
       com.mojang.blaze3d.platform.Window win = Minecraft.getInstance().getWindow();
-      return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
+      return InputConstants.isKeyDown(win, InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(win, InputConstants.KEY_RSHIFT);
    }
 
 }

@@ -1,6 +1,6 @@
 package org.mtr.mapping.render.shader;
 
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.blaze3d.opengl.GlTexture;
 import javax.annotation.Nullable;
 import org.lwjgl.opengl.GL33;
 import org.mtr.mapping.holder.AbstractTexture;

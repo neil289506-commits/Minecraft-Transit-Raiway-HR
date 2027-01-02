@@ -27,7 +27,7 @@ public enum OperatingSystem {
 
    @MappedMethod
    public void openUri(URI uRI) {
-      if (!org.lwjgl.sdl.SDLMisc.SDL_OpenURL(uRI.toASCIIString())) throw new IllegalStateException("SDL could not open URI");
+      net.minecraft.util.Util.getPlatform().openUri(uRI);
    }
 
    @MappedMethod

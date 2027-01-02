@@ -127,21 +127,21 @@ public final class GraphicsHolder extends DummyClass {
    @MappedMethod
    public void rotateXRadians(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.XP.rotation(angle));
+         this.matrixStack.mulPose(Axis.XP.rotation(angle));
       }
    }
 
    @MappedMethod
    public void rotateYRadians(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.YP.rotation(angle));
+         this.matrixStack.mulPose(Axis.YP.rotation(angle));
       }
    }
 
    @MappedMethod
    public void rotateZRadians(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.ZP.rotation(angle));
+         this.matrixStack.mulPose(Axis.ZP.rotation(angle));
       } else if (this.drawContext != null) {
          this.drawContext.pose().rotate(angle);
       }
@@ -150,21 +150,21 @@ public final class GraphicsHolder extends DummyClass {
    @MappedMethod
    public void rotateXDegrees(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.XP.rotationDegrees(angle));
+         this.matrixStack.mulPose(Axis.XP.rotationDegrees(angle));
       }
    }
 
    @MappedMethod
    public void rotateYDegrees(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.YP.rotationDegrees(angle));
+         this.matrixStack.mulPose(Axis.YP.rotationDegrees(angle));
       }
    }
 
    @MappedMethod
    public void rotateZDegrees(float angle) {
       if (this.matrixStack != null) {
-         this.matrixStack.rotate(Axis.ZP.rotationDegrees(angle));
+         this.matrixStack.mulPose(Axis.ZP.rotationDegrees(angle));
       } else if (this.drawContext != null) {
          this.drawContext.pose().rotate((float)Math.toRadians(angle));
       }
