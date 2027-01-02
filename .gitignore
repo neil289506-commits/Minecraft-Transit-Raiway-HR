@@ -57,3 +57,7 @@ mtr_custom_resources.json
 
 # 26.x 的 mixin 是手寫原始碼，需納入版本控制
 !**/org/mtr/mixin/
+
+# 附加模組的資源是原始檔，不是建置產物
+!addons/**
+addons/*/build/
