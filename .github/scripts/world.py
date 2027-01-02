@@ -40,7 +40,12 @@ for _ in range(120):
 else:
     sys.exit("客戶端一直沒有連進伺服器")
 
-blocks = sorted(os.path.basename(p)[:-5] for p in glob.glob("fabric/src/main/resources/assets/mtr/blockstates/*.json"))
+blocks = []
+for pattern in ("fabric/src/main/resources/assets/mtr/blockstates/*.json", "addons/*/src/main/resources/assets/*/blockstates/*.json"):
+    if pattern.startswith("addons") and os.environ.get("P", "fabric") == "fabric":
+        continue
+    for p in sorted(glob.glob(pattern)):
+        blocks.append(f"{p.split(os.sep)[-3]}:{os.path.basename(p)[:-5]}")
 run("gamemode spectator @a")
 run("time set noon")
 run("gamerule advance_time false")
@@ -49,7 +54,7 @@ time.sleep(5)
 columns, spacing, failed = 20, 4, []
 for i, block in enumerate(blocks):
     x, z = (i % columns) * spacing, (i // columns) * spacing
-    result = run(f"setblock {x} -60 {z} mtr:{block}")
+    result = run(f"setblock {x} -60 {z} {block}")
     if "Changed the block" not in result:
         failed.append(f"{block}: {result}")
 print(f"方塊總數 {len(blocks)}，放置失敗 {len(failed)}")

@@ -13,5 +13,7 @@ plugins {
 // 本分支只建置 Minecraft 26.2 Fabric；forge 目錄保留原始碼但不參與建置
 include("mapping")
 include("fabric")
+include("jcm")
+project(":jcm").projectDir = file("addons/jcm")
 
 rootProject.name = "Minecraft-Transit-Railway"

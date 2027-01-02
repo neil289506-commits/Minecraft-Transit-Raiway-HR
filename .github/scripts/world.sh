@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # 進世界測試：打包後的 jar 同時跑專用伺服器與客戶端
 set -u
+# P=jcm 時會連同附加模組一起測
+P=${P:-fabric}
 mkdir -p fabric/run-server fabric/run
 echo 'eula=true' > fabric/run-server/eula.txt
 printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngamemode=creative\nenable-rcon=true\nrcon.password=smoke\nspawn-protection=0\nspawn-monsters=false\n' > fabric/run-server/server.properties
@@ -9,14 +11,14 @@ printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:no
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 &
 export DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1
 
-./gradlew :fabric:productionServer --no-daemon > server.log 2>&1 &
+./gradlew :$P:productionServer --no-daemon > server.log 2>&1 &
 server=$!
 for _ in $(seq 1 90); do
 	sleep 5
 	kill -0 $server 2>/dev/null || break
 	grep -q 'RCON running' server.log && break
 done
-./gradlew :fabric:productionClient --no-daemon -PquickPlay=localhost:25565 > client.log 2>&1 &
+./gradlew :$P:productionClient --no-daemon -PquickPlay=localhost:25565 > client.log 2>&1 &
 client=$!
 
 python3 .github/scripts/world.py

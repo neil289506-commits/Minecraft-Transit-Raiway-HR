@@ -6,7 +6,8 @@ plugins {
 group "org.mtr.mod"
 version rootProject.properties.version
 
-subprojects {
+// 附加模組（addons/）有自己的建置設定，不套用下面的打包相依
+configure([project(":mapping"), project(":fabric")]) {
 	apply plugin: "java"
 	apply plugin: "com.gradleup.shadow"
 

@@ -29,7 +29,7 @@ jobs:
           ./gradlew build -x test --continue --no-daemon 2>&1 | tee build.log
       - uses: actions/upload-artifact@v4
         with:
-          name: MTR-Fabric
+          name: MTR-Fabric-and-addons
           path: build/release/
       - name: 單元測試
         run: ./gradlew test --no-daemon
@@ -40,4 +40,4 @@ jobs:
         run: bash .github/scripts/smoke.sh
       - name: 進世界放置所有方塊
         timeout-minutes: 20
-        run: bash .github/scripts/world.sh
+        run: P=jcm bash .github/scripts/world.sh
