@@ -22,3 +22,14 @@ dependencies {
 		exclude group: "net.fabricmc.fabric-api"
 	}
 }
+
+// 上游附的單元測試
+dependencies {
+	testImplementation "org.junit.jupiter:junit-jupiter-api:5.14.4"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.14.4"
+	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.14.4"
+}
+
+test {
+	useJUnitPlatform()
+}
