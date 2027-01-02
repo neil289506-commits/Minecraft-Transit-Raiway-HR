@@ -99,7 +99,7 @@ tasks.register("setupFiles") {
 		outputs.upToDateWhen { false }
 		from "src/main/fabric.mod.template.json"
 		into "src/main/resources"
-		filter(ReplaceTokens, tokens: ["minecraft": minecraftVersion, "version": version, "accessWidener": minecraftVersion == "26.2" ? "" : "\"accessWidener\": \"mtr.accesswidener\","])
+		filter(ReplaceTokens, tokens: ["minecraft": minecraftVersion, "version": version, "accessWidener": "\"accessWidener\": \"mtr.accesswidener\","])
 		rename "(.+).template.json", "\$1.json"
 	}
 

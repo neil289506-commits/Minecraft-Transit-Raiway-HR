@@ -69,7 +69,7 @@ public class BuildTools {
 		Files.createDirectories(accessWidenerPath);
 		final Path accessWidenerFile = accessWidenerPath.resolve(loader.equals("fabric") ? "mtr.accesswidener" : "accesstransformer.cfg");
 		if (minecraftVersion.equals("26.2") && loader.equals("fabric")) {
-			Files.writeString(accessWidenerFile, "accessWidener v2 official\n");
+			Files.writeString(accessWidenerFile, "accessWidener v2 official\naccessible method net/minecraft/client/gui/components/Checkbox <init> (IIILnet/minecraft/network/chat/Component;Lnet/minecraft/client/gui/Font;ZLnet/minecraft/client/gui/components/Checkbox$OnValueChange;)V\n");
 		} else {
 			CreateAccessWidener.create(minecraftVersion, loader, accessWidenerFile);
 		}
