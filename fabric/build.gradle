@@ -15,6 +15,12 @@ loom {
 	mixin { setDefaultRefmapName("mtr.refmap.json") }
 }
 
+if (minecraftVersion == "26.2") {
+	configurations {
+		smokeMod
+	}
+}
+
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraftVersion}"
 	mappings "net.fabricmc:yarn:${buildTools.getYarnVersion()}:v2"
@@ -32,6 +38,10 @@ dependencies {
 
 	if (buildTools.hasWthitSupport()) {
 		modCompileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
+	}
+
+	if (minecraftVersion == "26.2") {
+		smokeMod "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
 	}
 }
 
@@ -137,4 +147,16 @@ remapJar {
 test {
 	useJUnitPlatform()
 	testLogging { showStandardStreams = true }
+}
+
+if (minecraftVersion == "26.2") {
+	tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+		mods.from(rootProject.file("build/release/MTR-fabric-${version}+${minecraftVersion}.jar"))
+		mods.from(configurations.smokeMod)
+		runDir = rootProject.file("build/production-client")
+		useXVFB = false
+		javaLauncher = javaToolchains.launcherFor {
+			languageVersion = JavaLanguageVersion.of(25)
+		}
+	}
 }

@@ -61,8 +61,9 @@ public class BuildTools {
 		this.loader = loader;
 		path = project.getProjectDir().toPath();
 		version = project.getVersion().toString();
-		majorVersion = Integer.parseInt(minecraftVersion.split("\\.")[1]);
-		javaLanguageVersion = majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : 17;
+		final String[] minecraftVersionParts = minecraftVersion.split("\\.");
+		majorVersion = Integer.parseInt(minecraftVersionParts[0].equals("1") ? minecraftVersionParts[1] : minecraftVersionParts[0]);
+		javaLanguageVersion = majorVersion >= 26 ? 25 : majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : 17;
 
 		final Path accessWidenerPath = path.resolve("src/main/resources").resolve(loader.equals("fabric") ? "" : "META-INF");
 		Files.createDirectories(accessWidenerPath);
@@ -96,6 +97,9 @@ public class BuildTools {
 	}
 
 	public String getJadeVersion() {
+		if (minecraftVersion.equals("26.2")) {
+			return "26.2.11+fabric";
+		}
 		if (minecraftVersion.equals("1.19.4")) {
 			return loader.equals("fabric") ? "10.4.0" : "10.1.1"; // 1.19.4 version not working
 		}

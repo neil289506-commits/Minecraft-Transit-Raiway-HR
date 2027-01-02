@@ -1,4 +1,11 @@
 pluginManagement {
+	resolutionStrategy {
+		eachPlugin {
+			if (requested.id.id == "fabric-loom" && gradle.startParameter.projectProperties["minecraftVersion"] == "26.2") {
+				useVersion("1.16.2")
+			}
+		}
+	}
 	repositories {
 		maven { url = "https://maven.fabricmc.net/" }
 		maven { url = "https://maven.minecraftforge.net/" }

@@ -7,6 +7,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,6 +19,9 @@ jobs:
           java-version: "25"
           cache: gradle
 
+      - name: Install graphical smoke-test dependencies
+        run: sudo apt-get update && sudo apt-get install -y imagemagick libgl1-mesa-dri xvfb
+
       - name: Build Fabric 26.2
         run: ./gradlew :fabric:setupFiles :fabric:build -PminecraftVersion=26.2
 
@@ -26,3 +30,19 @@ jobs:
         with:
           name: Minecraft-Transit-Railway-Fabric-26.2
           path: build/release/MTR-fabric-4.0.5+26.2.jar
+
+      - name: Smoke-test packaged client
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: xvfb-run -a bash .github/scripts/smoke.sh
+
+      - name: Upload game log and screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft-Transit-Railway-Fabric-26.2-smoke-test
+          path: |
+            build/production-client.log
+            build/production-client/logs/latest.log
+            build/production-client.png
+          if-no-files-found: warn
