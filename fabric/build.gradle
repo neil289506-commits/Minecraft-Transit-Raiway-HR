@@ -102,6 +102,16 @@ tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionR
 	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
 	runDir.set(layout.projectDirectory.dir("run"))
 	useXVFB.set(false)
+	// 冒煙測試用：啟動後直接連進指定的伺服器
+	if (project.hasProperty("quickPlay")) {
+		programArgs.addAll("--quickPlayMultiplayer", project.property("quickPlay"))
+	}
+}
+
+tasks.register("productionServer", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
+	runDir.set(layout.projectDirectory.dir("run-server"))
+	installerVersion.set("1.1.0")
 }
 
 test {

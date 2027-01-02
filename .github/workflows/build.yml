@@ -38,3 +38,6 @@ jobs:
       - name: 啟動遊戲冒煙測試
         timeout-minutes: 15
         run: bash .github/scripts/smoke.sh
+      - name: 進世界放置所有方塊
+        timeout-minutes: 20
+        run: bash .github/scripts/world.sh
