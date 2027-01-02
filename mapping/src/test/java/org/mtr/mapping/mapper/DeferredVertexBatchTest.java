@@ -17,7 +17,7 @@ class DeferredVertexBatchTest {
             return null;
         });
         DeferredVertexBatch batch=new DeferredVertexBatch();
-        batch.addVertex(1,2,3).setColor(0x80402010).setUv(.25F,.75F).setUv1(3,4).setUv2(5,6).setUv3(.1F,.2F).setNormal(0,1,0).setLineWidth(2);
+        batch.addVertex(1,2,3).setColor(0x80402010).setUv(.25F,.75F).setUv1(3,4).setUv2(5,6).setNormal(0,1,0).setLineWidth(2);
         batch.submit(collector,null);
         batch.addVertex(9,8,7).setColor(0xFFFFFFFF);
         batch.submit(collector,null);
