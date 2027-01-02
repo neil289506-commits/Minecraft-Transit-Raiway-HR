@@ -23,3 +23,14 @@
 CI 驗證：建置、單元測試、打包 jar 啟動到主畫面、專用伺服器加客戶端放置 194 個方塊（無放置失敗與例外）。
 
 未驗證：鋪軌道、建月台車廠路線、列車行駛、電梯、各設定畫面、實際操作手感。
+
+## 附加模組：Joban Client Mod（`addons/jcm/`）
+
+- 來源：[OpenRongMC/Joban-Client-Mod](https://github.com/OpenRongMC/Joban-Client-Mod) `15b3427`（v2.0.0-port.1+26.3），上游為 DistrictOfJoban/Joban-Client-Mod。
+- 授權：GPL-3.0（`addons/jcm/LICENSE`），原上游 MIT 聲明保留於 `addons/jcm/LICENSE-UPSTREAM-MIT`。
+- 對本 repo 的 26.2 MTR 編譯，成品為 `build/release/jcm-fabric-2.0.0+26.2.jar`，需與 MTR 一起放進 mods。
+- 相對來源的改動：模組 ID 由 `rongmc_jsblock` 改回 `jsblock`，相依的 `rongmc_mtr` 改為 `mtr`；Java 25；`ConfirmLinkScreen` 改傳字串網址；建置設定重寫。
+
+已驗證（GitHub Actions）：編譯、MTR＋JCM 專用伺服器與客戶端進世界、放置兩個模組的全部方塊（267 個，失敗 0）、內建 PIDS 腳本載入。
+
+尚未驗證：各方塊的設定畫面、PIDS 實際到站顯示、車輛腳本、票務（`MixinTicketSystem` 只比對過方法簽名，沒有實際執行）。
