@@ -18,3 +18,8 @@ dependencies {
 test {
 	useJUnitPlatform()
 }
+
+// 映射層只被 fabric 併進成品 jar，本身不需要 fat jar
+tasks.named("shadowJar") {
+	enabled = false
+}
