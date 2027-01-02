@@ -34,3 +34,14 @@ CI 驗證：建置、單元測試、打包 jar 啟動到主畫面、專用伺服
 已驗證（GitHub Actions）：編譯、MTR＋JCM 專用伺服器與客戶端進世界、放置兩個模組的全部方塊（267 個，失敗 0）、內建 PIDS 腳本載入。
 
 尚未驗證：各方塊的設定畫面、PIDS 實際到站顯示、車輛腳本、票務（`MixinTicketSystem` 只比對過方法簽名，沒有實際執行）。
+
+## 附加模組：London Underground Addon / The Tube（`addons/tube/`）
+
+- 來源：[OpenRongMC/London-Underground](https://github.com/OpenRongMC/London-Underground) `f1bcd45`。
+- 授權：GPL-3.0（`addons/tube/LICENSE`），原上游 MIT 聲明保留於 `addons/tube/LICENSE-UPSTREAM-MIT`。
+- 成品：`build/release/londonunderground-fabric-2.2.4+26.2.jar`。
+- 改動：模組 ID 改為 `londonunderground`，相依改為 `mtr`，Java 25，建置設定重寫；Java 原始碼未改。
+
+已驗證（GitHub Actions）：編譯、MTR＋JCM＋The Tube 進世界放置全部方塊（400 個，失敗 0）。
+另有 9 個只有資源檔、來源就沒有註冊的方塊名稱，不列入測試（清單見 `.github/scripts/world.py`）。
+尚未驗證：告示牌與 PIDS 的顯示內容、隧道號誌、音效方塊、指令。
