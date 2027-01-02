@@ -1,8 +1,5 @@
 name: Build Fabric 26.2
-
-# 26.2 移植尚未完成，暫時只允許手動執行
-on:
-  workflow_dispatch:
+on: [ push, pull_request, workflow_dispatch ]
 
 permissions:
   contents: read
