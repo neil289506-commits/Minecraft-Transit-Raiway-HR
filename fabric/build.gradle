@@ -24,7 +24,8 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 	implementation "com.terraformersmc:modmenu:${modMenuVersion}"
-	shadowImplementation project(":mapping")
+	// 只併入映射層本身；帶遞移相依會把 Fabric API 等打進成品
+	shadowImplementation(project(":mapping")) { transitive = false }
 	productionMods "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 	testImplementation "org.junit.jupiter:junit-jupiter-api:5.14.4"
 	testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.14.4"

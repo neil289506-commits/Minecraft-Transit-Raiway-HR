@@ -43,9 +43,14 @@ jar=$(ls build/release/*.jar | grep -v sources | head -1)
 ls -la build/release
 echo "類別 $(unzip -Z1 "$jar" | grep -c '\.class$')，貼圖 $(unzip -Z1 "$jar" | grep -c '^assets/mtr/textures/.*\.png$')，物品定義 $(unzip -Z1 "$jar" | grep -c '^assets/mtr/items/')，模型 $(unzip -Z1 "$jar" | grep -c '^assets/mtr/models/')"
 unzip -Z1 "$jar" | grep -E '^META-INF/jars|fabric.mod.json|mixins|accesswidener'
+echo "--- 套件分布"
+unzip -Z1 "$jar" | grep '\.class$' | cut -d/ -f1-3 | sort | uniq -c | sort -rn | head -25
+# 成品不得包含 Minecraft 本體
+bundled=$(unzip -Z1 "$jar" | grep -cE '^(net/minecraft|com/mojang|net/fabricmc)/')
+echo "內含 Minecraft／Fabric 類別：$bundled"
 pkill -f Xvfb; kill $gradle 2>/dev/null
 
-if [ "$alive" != 是 ] || grep -qE 'NoClassDefFoundError|removing all selected resourcepacks|Game crashed|Missing textures in model mtr:|MixinApplyError|InvalidInjectionException|NoSuchMethodError|NoSuchFieldError' run.log; then
+if [ "$bundled" != 0 ] || [ "$alive" != 是 ] || grep -qE 'NoClassDefFoundError|removing all selected resourcepacks|Game crashed|Missing textures in model mtr:|MixinApplyError|InvalidInjectionException|NoSuchMethodError|NoSuchFieldError' run.log; then
 	echo "冒煙測試失敗"
 	exit 1
 fi
