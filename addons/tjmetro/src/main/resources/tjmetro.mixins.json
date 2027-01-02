@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "ziyue.tjmetro.mod.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "BlockRailwaySignPoleMixin",
+    "CustomResourceLoaderMixin",
+    "DynamicTextureCacheMixin",
+    "RenderVehiclesMixin",
+    "RouteMapGeneratorMixin",
+    "VehicleResourceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "DynamicVehicleModelMixin",
+    "RailwaySignScreenMixin",
+    "RenderRailwaySignMixin",
+    "SidingScreenMixin"
+  ]
+}

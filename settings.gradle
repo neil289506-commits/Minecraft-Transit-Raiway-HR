@@ -19,5 +19,9 @@ include("tube")
 project(":tube").projectDir = file("addons/tube")
 include("msd")
 project(":msd").projectDir = file("addons/msd")
+include("filters")
+project(":filters").projectDir = file("addons/filters")
+include("tjmetro")
+project(":tjmetro").projectDir = file("addons/tjmetro")
 
 rootProject.name = "Minecraft-Transit-Railway"

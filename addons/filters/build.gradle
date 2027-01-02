@@ -1,0 +1,11 @@
+plugins {
+	id "net.fabricmc.fabric-loom" version "1.17.21"
+	id "java"
+}
+
+// Filters API（天津地鐵的相依模組），來源與授權見 docs/PORTING-26.2.md
+ext {
+	addonName = "filters"
+	addonVersion = "1.0.0"
+}
+apply from: "../addon.gradle"

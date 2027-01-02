@@ -1,0 +1,24 @@
+plugins {
+	id "net.fabricmc.fabric-loom" version "1.17.21"
+	id "java"
+}
+
+// 天津地鐵（Tianjin Metro），來源與授權見 docs/PORTING-26.2.md
+ext {
+	addonName = "tjmetro"
+	addonVersion = "1.1.0"
+}
+apply from: "../addon.gradle"
+evaluationDependsOn(":filters")
+
+repositories {
+	maven { url = "https://maven.shedaniel.me/" }
+}
+
+dependencies {
+	compileOnly files(rootProject.project(":filters").tasks.named("jar"))
+	// 設定畫面用，遊戲內沒裝也能執行
+	compileOnly("me.shedaniel.cloth:cloth-config-fabric:26.2.155") {
+		exclude group: "net.fabricmc.fabric-api"
+	}
+}
