@@ -18,7 +18,7 @@ public class LoaderImplClient {
 						Util.getOperatingSystem().open(url);
 					}
 					mc.openScreen(new Screen(parentScreen));
-				}, java.net.URI.create(url), true))
+				}, url, true))
 		);
 	}
 }
