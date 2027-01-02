@@ -26,6 +26,8 @@ if (minecraftVersion == "26.2") {
 dependencies {
 	minecraft "com.mojang:minecraft:${minecraftVersion}"
 	if (minecraftVersion == "26.2") {
+		// 26.2 的 Loom merged artifact 僅含資源，映射層需直接以官方命名的 client jar 編譯。
+		compileOnly files(provider { loom.minecraftProvider.minecraftClientJar })
 		implementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
 		implementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
 		implementation "com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}"
