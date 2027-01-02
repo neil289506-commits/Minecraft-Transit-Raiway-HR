@@ -12,8 +12,8 @@
 		"sources": "https://github.com/jonafanho/Minecraft-Transit-Railway"
 	},
 	"license": "MIT",
-	"icon": "icon.png",
-	"accessWidener": "mtr.accesswidener",
+	"icon": "icon.png"
+	@accessWidener@
 	"environment": "*",
 	"entrypoints": {
 		"main": [

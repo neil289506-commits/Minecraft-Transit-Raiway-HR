@@ -1,0 +1,17 @@
+import net.fabricmc.loom.task.prod.ClientProductionRunTask
+
+plugins {
+	id "net.fabricmc.fabric-loom" version "1.17.21"
+}
+
+apply from: "build-common.gradle"
+
+tasks.register("productionClient", ClientProductionRunTask) {
+	mods.from(rootProject.file("build/release/MTR-fabric-${version}+${minecraftVersion}.jar"))
+	mods.from(configurations.smokeMod)
+	runDir.set(rootProject.file("build/production-client"))
+	useXVFB.set(false)
+	javaLauncher.set(javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(25)
+	})
+}

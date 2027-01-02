@@ -1,0 +1,175 @@
+import org.apache.tools.ant.filters.ReplaceTokens
+import org.mtr.core.Generator
+import org.mtr.core.WebserverSetup
+import org.mtr.mod.BuildTools
+
+final BuildTools buildTools = new BuildTools(minecraftVersion, "fabric", project)
+
+if (minecraftVersion == "26.2") {
+	sourceSets.main.java.srcDir("src/26.2/java")
+}
+
+loom {
+	accessWidenerPath = file("src/main/resources/mtr.accesswidener")
+	if (minecraftVersion != "26.2") {
+		runConfigs.configureEach { ideConfigGenerated = true }
+		mixin { setDefaultRefmapName("mtr.refmap.json") }
+	}
+}
+
+if (minecraftVersion == "26.2") {
+	configurations {
+		smokeMod
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	if (minecraftVersion == "26.2") {
+		implementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
+		implementation "com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}"
+	} else {
+		mappings "net.fabricmc:yarn:${buildTools.getYarnVersion()}:v2"
+		modImplementation "net.fabricmc:fabric-loader:${buildTools.getFabricVersion()}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
+		modApi("com.terraformersmc:modmenu:${buildTools.getModMenuVersion()}") { exclude group: "net.fabricmc", module: "fabric-loader" }
+		shadowImplementation "org.mtr:Minecraft-Mappings-fabric-${minecraftVersion}:0.0.1-dev"
+	}
+	testImplementation "org.junit.jupiter:junit-jupiter-api:5.+"
+	testImplementation "org.junit.platform:junit-platform-launcher:1.+"
+	testRuntimeOnly "org.junit.jupiter:junit-jupiter-engine:5.+"
+
+	if (buildTools.hasJadeSupport()) {
+		if (minecraftVersion == "26.2") {
+			compileOnly "maven.modrinth:jade:${buildTools.getJadeVersion()}"
+		} else {
+			modCompileOnly "maven.modrinth:jade:${buildTools.getJadeVersion()}"
+		}
+	}
+
+	if (buildTools.hasWthitSupport()) {
+		if (minecraftVersion == "26.2") {
+			compileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
+		} else {
+			modCompileOnly "mcp.mobius.waila:wthit-api:${buildTools.getWthitVersion()}"
+		}
+	}
+
+	if (minecraftVersion == "26.2") {
+		smokeMod "net.fabricmc.fabric-api:fabric-api:${buildTools.getFabricApiVersion()}"
+	}
+}
+
+repositories {
+	maven { url = "https://maven.terraformersmc.com/" }
+}
+
+java {
+	toolchain {
+		languageVersion.set(JavaLanguageVersion.of(buildTools.javaLanguageVersion))
+	}
+	withSourcesJar()
+	withJavadocJar()
+}
+
+tasks.register("setupWebsiteFiles") {
+//	copy {
+//		outputs.upToDateWhen { false }
+//		from zipTree("../libs/Transport-Simulation-Core-Build-Tools.jar")
+//		into "../buildSrc/src/main/resources"
+//		include "website/*.json", "website/src/styles.css", "website/src/theme.scss"
+//	}
+
+	Generator.generateTypeScript(project, "schema/resource", "../website/src/app/entity/generated")
+}
+
+tasks.register("setupFiles") {
+	copy {
+		outputs.upToDateWhen { false }
+		from "src/main/KeysTemplate.java"
+		into "src/main/java/org/mtr/mod"
+		filter(ReplaceTokens, tokens: ["version": version + "+" + minecraftVersion, "server": testServer, "debug": debug])
+		rename "(.+)Template.java", "\$1.java"
+	}
+
+	copy {
+		outputs.upToDateWhen { false }
+		from "src/main/fabric.mod.template.json"
+		into "src/main/resources"
+		filter(ReplaceTokens, tokens: ["minecraft": minecraftVersion, "version": version, "accessWidener": minecraftVersion == "26.2" ? "" : "\"accessWidener\": \"mtr.accesswidener\","])
+		rename "(.+).template.json", "\$1.json"
+	}
+
+	if (buildTools.hasJadeSupport()) {
+		copy {
+			outputs.upToDateWhen { false }
+			from "src/main/JadeConfigTemplate.java"
+			into "src/main/java/org/mtr/init"
+			rename "(.+)Template.java", "\$1.java"
+		}
+	} else {
+		delete fileTree("src/main/java/org/mtr/init/JadeConfig.java")
+	}
+
+	if (buildTools.hasWthitSupport()) {
+		copy {
+			outputs.upToDateWhen { false }
+			from "src/main/WthitConfigTemplate.java"
+			into "src/main/java/org/mtr/init"
+			rename "(.+)Template.java", "\$1.java"
+		}
+
+		copy {
+			outputs.upToDateWhen { false }
+			from "src/main/wthit_plugins_template.json"
+			into "src/main/resources"
+			rename "(.+)_template.json", "\$1.json"
+		}
+	} else {
+		delete fileTree("src/main/java/org/mtr/init/WthitConfig.java")
+		delete fileTree("src/main/resources/wthit_plugins.json")
+	}
+
+	buildTools.downloadTranslations(crowdinApiKey, geminiApiKey)
+	buildTools.generateTranslations()
+	buildTools.copyLootTables("mtr")
+	buildTools.copyLootTables("mtrsteamloco")
+	buildTools.copyFontDefinition()
+	buildTools.copyVehicleTemplates()
+	buildTools.getPatreonList(patreonApiKey)
+	Generator.generateJava(project, "schema/config", "mod/generated/config", false, "mod.config")
+	Generator.generateJava(project, "schema/resource", "mod/generated/resource", false, "core.data", "mod.resource")
+	Generator.generateJava(project, "schema/legacy", "legacy/generated/resource", false)
+	WebserverSetup.setup(project.rootDir, "fabric/", "mod")
+}
+
+build {
+	doLast {
+		buildTools.copyBuildFile(excludeAssets == "true")
+	}
+}
+
+shadowJar {
+	exclude excludeAssets == "true" ? "assets" : "abc123"
+}
+
+test {
+	useJUnitPlatform()
+	testLogging { showStandardStreams = true }
+}
+
+if (minecraftVersion == "26.2") {
+	tasks.named("shadowJar") {
+		archiveClassifier.set("")
+	}
+	tasks.named("jar") {
+		archiveClassifier.set("slim")
+	}
+} else {
+	remapJar {
+		dependsOn(shadowJar)
+		mustRunAfter(shadowJar)
+		inputFile = file(shadowJar.archivePath)
+	}
+}

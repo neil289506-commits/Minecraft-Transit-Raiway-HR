@@ -67,7 +67,12 @@ public class BuildTools {
 
 		final Path accessWidenerPath = path.resolve("src/main/resources").resolve(loader.equals("fabric") ? "" : "META-INF");
 		Files.createDirectories(accessWidenerPath);
-		CreateAccessWidener.create(minecraftVersion, loader, accessWidenerPath.resolve(loader.equals("fabric") ? "mtr.accesswidener" : "accesstransformer.cfg"));
+		final Path accessWidenerFile = accessWidenerPath.resolve(loader.equals("fabric") ? "mtr.accesswidener" : "accesstransformer.cfg");
+		if (minecraftVersion.equals("26.2") && loader.equals("fabric")) {
+			Files.writeString(accessWidenerFile, "accessWidener v2 official\n");
+		} else {
+			CreateAccessWidener.create(minecraftVersion, loader, accessWidenerFile);
+		}
 
 		final Path mixinPath = path.resolve("src/main/java/org/mtr/mixin");
 		Files.createDirectories(mixinPath);
@@ -88,6 +93,9 @@ public class BuildTools {
 	}
 
 	public String getFabricApiVersion() {
+		if (minecraftVersion.equals("26.2")) {
+			return "0.161.2+26.2";
+		}
 		final String modIdString = "fabric-api";
 		return new ModId(modIdString, ModProvider.MODRINTH).getModFiles(minecraftVersion, ModLoader.FABRIC, "").get(0).fileName.split("\\.jar")[0].replace(modIdString + "-", "");
 	}
@@ -124,6 +132,9 @@ public class BuildTools {
 	}
 
 	public String getModMenuVersion() {
+		if (minecraftVersion.equals("26.2")) {
+			return "20.0.5";
+		}
 		if (minecraftVersion.equals("1.20.4")) {
 			return "9.0.0"; // TODO latest version not working
 		}

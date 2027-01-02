@@ -17,13 +17,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: gradle
+
+      - name: Setup Gradle 9.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.7.0"
 
       - name: Install graphical smoke-test dependencies
         run: sudo apt-get update && sudo apt-get install -y imagemagick libgl1-mesa-dri xvfb
 
       - name: Build Fabric 26.2
-        run: ./gradlew :fabric:setupFiles :fabric:build -PminecraftVersion=26.2
+        run: gradle :fabric:setupFiles :fabric:build -PminecraftVersion=26.2
 
       - name: Upload mod artifact
         uses: actions/upload-artifact@v4
@@ -34,6 +38,7 @@ jobs:
       - name: Smoke-test packaged client
         env:
           LIBGL_ALWAYS_SOFTWARE: "1"
+          GRADLE_CMD: gradle
         run: xvfb-run -a bash .github/scripts/smoke.sh
 
       - name: Upload game log and screenshot
