@@ -97,10 +97,21 @@ build {
 	}
 }
 
+// -PwithAddons 時連同 build/release 裡的附加模組一起啟動（需先 build）
+def addAddons = { mods ->
+	if (project.hasProperty("withAddons")) {
+		mods.from(rootProject.fileTree("build/release") {
+			include "*.jar"
+			exclude "MTR-*", "*sources*"
+		})
+	}
+}
+
 tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	// 用 setFrom 取代預設清單，避免載到沒有打包函式庫的 -slim.jar
 	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
 	runDir.set(layout.projectDirectory.dir("run"))
+	addAddons(mods)
 	useXVFB.set(false)
 	// 冒煙測試用：啟動後直接連進指定的伺服器
 	if (project.hasProperty("quickPlay")) {
@@ -111,6 +122,7 @@ tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionR
 tasks.register("productionServer", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
 	mods.setFrom(tasks.named("shadowJar"), configurations.productionMods)
 	runDir.set(layout.projectDirectory.dir("run-server"))
+	addAddons(mods)
 	installerVersion.set("1.1.0")
 }
 

@@ -1,0 +1,49 @@
+// 附加模組共用的建置設定。各模組先設定 ext.addonName、ext.addonVersion 再套用。
+evaluationDependsOn(":fabric")
+
+version = "${addonVersion}+${minecraftVersion}"
+base.archivesName = "${addonName}-fabric"
+
+repositories {
+	mavenCentral()
+	maven { url = "https://maven.terraformersmc.com/" }
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+	compileOnly "com.terraformersmc:modmenu:${modMenuVersion}"
+	// 直接對本 repo 移植好的 MTR 成品編譯（內含映射層與重新打包的函式庫）
+	compileOnly files(project(":fabric").tasks.named("shadowJar"))
+	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = "UTF-8"
+	options.release = 25
+	options.compilerArgs.addAll(["-Xmaxerrs", "100000"])
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+processResources {
+	def values = [version: project.version, minecraft_version: minecraftVersion.toString(), mtr_version: rootProject.version.toString()]
+	inputs.properties(values)
+	filesMatching("fabric.mod.json") { expand(values) }
+}
+
+jar {
+	from(files("LICENSE", "LICENSE-UPSTREAM-MIT")) {
+		rename { "${it}_${addonName}" }
+	}
+}
+
+tasks.register("releaseJar", Copy) {
+	from(jar)
+	into(rootProject.layout.projectDirectory.dir("build/release"))
+}
+build.dependsOn("releaseJar")

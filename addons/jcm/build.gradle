@@ -4,90 +4,26 @@ plugins {
 }
 
 // JCM（Joban Client Mod），來源與授權見 docs/PORTING-26.2.md
-evaluationDependsOn(":fabric")
-
-final String jcmVersion = "2.0.0"
-version = "${jcmVersion}+${minecraftVersion}"
-base.archivesName = "jcm-fabric"
-
-final mtrJar = project(":fabric").tasks.named("shadowJar")
-
-configurations {
-	productionMods {
-		transitive = false
-	}
+ext {
+	addonName = "jcm"
+	addonVersion = "2.0.0"
 }
-
-repositories {
-	mavenCentral()
-	maven { url = "https://maven.terraformersmc.com/" }
-}
+apply from: "../addon.gradle"
 
 dependencies {
-	minecraft "com.mojang:minecraft:${minecraftVersion}"
-	implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
-	compileOnly "com.terraformersmc:modmenu:${modMenuVersion}"
-	// 直接對本 repo 移植好的 MTR 成品編譯（內含映射層與重新打包的函式庫）
-	compileOnly files(mtrJar)
-	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
 	implementation "org.mozilla:rhino:1.7.15"
 	include "org.mozilla:rhino:1.7.15"
-	productionMods "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
-	productionMods "com.terraformersmc:modmenu:${modMenuVersion}"
-}
-
-tasks.withType(JavaCompile).configureEach {
-	options.encoding = "UTF-8"
-	options.release = 25
-	options.compilerArgs.addAll(["-Xmaxerrs", "100000"])
-}
-
-tasks.withType(AbstractArchiveTask).configureEach {
-	preserveFileTimestamps = false
-	reproducibleFileOrder = true
 }
 
 def resourceValues = new Properties()
 file("resource-values.properties").withReader("UTF-8") { resourceValues.load(it) }
 
 processResources {
-	def values = [version: project.version, minecraft_version: minecraftVersion.toString(), mtr_version: rootProject.version.toString()]
 	def font = resourceValues.getProperty("modern_fallback_font")
 	def door = resourceValues.getProperty("mc_door_119")
-	inputs.properties(values)
 	inputs.property "font", font
 	inputs.property "door", door
-	filesMatching("fabric.mod.json") { expand(values) }
 	filesMatching("**/font/*.json") { filter { line -> line.replace('${legacy_unicode}', font) } }
 	filesMatching("**/blockstates/auto_iron_door.json") { filter { line -> line.replace('${mc_door_blockstate}', door) } }
 	filesMatching("**/loot_table/blocks/*.json") { filter { line -> line.replace('${condition}', "any_of") } }
-}
-
-jar {
-	from(files("LICENSE", "LICENSE-UPSTREAM-MIT")) {
-		rename { "${it}_jcm" }
-	}
-}
-
-tasks.register("releaseJar", Copy) {
-	from(jar)
-	into(rootProject.layout.projectDirectory.dir("build/release"))
-}
-build.dependsOn("releaseJar")
-
-// 冒煙／進世界測試：MTR 加上 JCM 一起跑，沿用 fabric 的執行目錄
-tasks.register("productionClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
-	mods.setFrom(mtrJar, tasks.named("jar"), configurations.productionMods)
-	runDir.set(rootProject.layout.projectDirectory.dir("fabric/run"))
-	useXVFB.set(false)
-	if (project.hasProperty("quickPlay")) {
-		programArgs.addAll("--quickPlayMultiplayer", project.property("quickPlay"))
-	}
-}
-
-tasks.register("productionServer", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
-	mods.setFrom(mtrJar, tasks.named("jar"), configurations.productionMods)
-	runDir.set(rootProject.layout.projectDirectory.dir("fabric/run-server"))
-	installerVersion.set("1.1.0")
 }

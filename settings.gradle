@@ -15,5 +15,7 @@ include("mapping")
 include("fabric")
 include("jcm")
 project(":jcm").projectDir = file("addons/jcm")
+include("tube")
+project(":tube").projectDir = file("addons/tube")
 
 rootProject.name = "Minecraft-Transit-Railway"

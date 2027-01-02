@@ -42,7 +42,7 @@ else:
 
 blocks = []
 for pattern in ("fabric/src/main/resources/assets/mtr/blockstates/*.json", "addons/*/src/main/resources/assets/*/blockstates/*.json"):
-    if pattern.startswith("addons") and os.environ.get("P", "fabric") == "fabric":
+    if pattern.startswith("addons") and not os.environ.get("ADDONS"):
         continue
     for p in sorted(glob.glob(pattern)):
         blocks.append(f"{p.split(os.sep)[-3]}:{os.path.basename(p)[:-5]}")
