@@ -17,5 +17,5 @@ jobs:
         run: |
           gh run download 53266445790 -R "$GITHUB_REPOSITORY" -n MTR-Fabric -D out
           gh release create mtr-4.0.5-26.2-preview out/*.jar -R "$GITHUB_REPOSITORY" --draft --prerelease \
-            --target 462fb24 --title "MTR 4.0.5（Minecraft 26.2 Fabric）測試版" \
+            --target 462fb241e8c2583e9abefb7a9f04d5ac564df895 --title "MTR 4.0.5（Minecraft 26.2 Fabric）測試版" \
             --notes "需要 Fabric API。鋪軌道、列車行駛、電梯與設定畫面尚未測試。授權 GPL-3.0。"
