@@ -17,5 +17,7 @@ include("jcm")
 project(":jcm").projectDir = file("addons/jcm")
 include("tube")
 project(":tube").projectDir = file("addons/tube")
+include("msd")
+project(":msd").projectDir = file("addons/msd")
 
 rootProject.name = "Minecraft-Transit-Railway"

@@ -1,0 +1,11 @@
+plugins {
+	id "net.fabricmc.fabric-loom" version "1.17.21"
+	id "java"
+}
+
+// MSD（Station Decoration Addon），來源與授權見 docs/PORTING-26.2.md
+ext {
+	addonName = "msd"
+	addonVersion = "1.4.4"
+}
+apply from: "../addon.gradle"
