@@ -15,7 +15,7 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 	compileOnly "com.terraformersmc:modmenu:${modMenuVersion}"
 	// 直接對本 repo 移植好的 MTR 成品編譯（內含映射層與重新打包的函式庫）
-	compileOnly files(project(":fabric").tasks.named("shadowJar"))
+	compileOnly files(rootProject.project(":fabric").tasks.named("shadowJar"))
 	compileOnly "com.google.code.findbugs:jsr305:3.0.2"
 }
 
