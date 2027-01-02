@@ -19,31 +19,31 @@ public abstract class ItemBlockClickingBase extends ItemExtension {
 	@Nonnull
 	@Override
 	public ActionResult useOnBlock2(ItemUsageContext context) {
-		if (!context.getWorld().isClient()) {
-			if (clickCondition(context)) {
-				final CompoundTag compoundTag = context.getStack().getOrCreateTag();
+		if (clickCondition(context)) {
+			final ItemStack stack = context.getStack();
+			final CompoundTag compoundTag = stack.getOrCreateTag();
 
-				if (compoundTag.contains(TAG_POS)) {
+			if (compoundTag.contains(TAG_POS)) {
+				if (!context.getWorld().isClient()) {
 					final BlockPos posEnd = BlockPos.fromLong(compoundTag.getLong(TAG_POS));
 					onEndClick(context, posEnd, compoundTag);
-					compoundTag.remove(TAG_POS);
-				} else {
-					compoundTag.putLong(TAG_POS, context.getBlockPos().asLong());
+				}
+				compoundTag.remove(TAG_POS);
+			} else {
+				if (!context.getWorld().isClient()) {
 					onStartClick(context, compoundTag);
 				}
-
-				return ActionResult.SUCCESS;
-			} else {
-				return ActionResult.FAIL;
+				compoundTag.putLong(TAG_POS, context.getBlockPos().asLong());
 			}
-		} else {
-			return super.useOnBlock2(context);
+			org.mtr.mapping.mapper.ItemStackNbtHelper.saveTag(stack, compoundTag);
+			return ActionResult.SUCCESS;
 		}
+		return context.getWorld().isClient() ? super.useOnBlock2(context) : ActionResult.FAIL;
 	}
 
 	@Override
 	public void addTooltips(ItemStack stack, @Nullable World world, List<MutableText> tooltip, TooltipContext options) {
-		final CompoundTag compoundTag = stack.getOrCreateTag();
+		final CompoundTag compoundTag = org.mtr.mapping.mapper.ItemStackNbtHelper.getTag(stack);
 		final long posLong = compoundTag.getLong(TAG_POS);
 		if (posLong != 0) {
 			tooltip.add(TranslationProvider.TOOLTIP_MTR_SELECTED_BLOCK.getMutableText(BlockPos.fromLong(posLong).toShortString()).formatted(TextFormatting.GOLD));

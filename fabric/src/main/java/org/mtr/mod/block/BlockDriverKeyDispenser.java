@@ -31,7 +31,7 @@ public class BlockDriverKeyDispenser extends BlockWaterloggable implements Direc
 			final org.mtr.mapping.holder.BlockEntity entity = world.getBlockEntity(pos);
 			if (entity != null && entity.data instanceof BlockEntity) {
 				((BlockEntity) entity.data).markDirty2();
-				Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(pos));
+				PacketOpenBlockEntityScreen.sendOrOpen(world, player, pos);
 			}
 		});
 	}

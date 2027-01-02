@@ -34,41 +34,62 @@ public class ItemLiftRefresher extends ItemExtension implements DirectionHelper 
 	public ActionResult useOnBlock2(ItemUsageContext context) {
 		final World world = context.getWorld();
 		final PlayerEntity playerEntity = context.getPlayer();
-
-		if (world.isClient() || playerEntity == null) {
-			return super.useOnBlock2(context);
-		} else {
-			final BlockPos blockPos = context.getBlockPos();
-			final ObjectOpenHashSet<BlockPos> blacklistedBlockPos = new ObjectOpenHashSet<>();
-
-			final ObjectArrayList<LiftFloor> liftFloors1 = new ObjectArrayList<>();
-			if (!findPath(world, blockPos, null, liftFloors1, new ObjectArrayList<>(), blacklistedBlockPos, true, false)) {
-				playerEntity.sendMessage(TranslationProvider.GUI_MTR_LIFT_TRACK_REQUIRED.getText(), true);
-				return ActionResult.getFailMapped();
-			}
-
-			blacklistedBlockPos.remove(blockPos);
-			final ObjectArrayList<LiftFloor> liftFloors2 = new ObjectArrayList<>();
-			findPath(world, blockPos, null, liftFloors2, new ObjectArrayList<>(), blacklistedBlockPos, false, false);
-
-			if (liftFloors1.isEmpty() && liftFloors2.isEmpty()) {
-				return ActionResult.getFailMapped();
-			}
-
-			final ObjectArrayList<LiftFloor> liftFloors = new ObjectArrayList<>();
-			liftFloors.addAll(reverseList(liftFloors1));
-			liftFloors.addAll(liftFloors2);
-
-			if (liftFloors.size() == 1) {
-				playerEntity.sendMessage(TranslationProvider.GUI_MTR_LIFT_MIN_FLOORS_REQUIRED.getText(), true);
-				return ActionResult.getFailMapped();
-			}
-
-			final boolean needsReverse = Utilities.getElement(liftFloors, -1).getPosition().getY() < Utilities.getElement(liftFloors, 0).getPosition().getY();
-			sendUpdate(ServerWorld.cast(world), needsReverse ? reverseList(liftFloors) : liftFloors);
-			Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(playerEntity), new PacketOpenLiftCustomizationScreen(Init.positionToBlockPos(liftFloors.get(0).getPosition())));
-			return ActionResult.getSuccessMapped();
+		if (playerEntity == null) {
+			return ActionResult.getFailMapped();
 		}
+
+		final ObjectArrayList<LiftFloor> liftFloors = collectFloors(world, context.getBlockPos(), playerEntity);
+		if (liftFloors == null) {
+			return ActionResult.getFailMapped();
+		}
+
+		final Lift lift = createLift(liftFloors);
+		if (world.isClient()) {
+			ItemLiftRefresherClient.open(lift);
+			return ActionResult.SUCCESS;
+		}
+
+		Init.sendMessageC2S(OperationProcessor.GENERATE_BY_LIFT, ServerWorld.cast(world).getServer(), new World(world.data), lift, null, null);
+		Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(playerEntity), new PacketOpenLiftCustomizationScreen(Init.positionToBlockPos(liftFloors.get(0).getPosition()), Utilities.getJsonObjectFromData(lift).toString()));
+		return new ActionResult(ActionResult.getSuccessServerMapped());
+	}
+
+	@Nullable
+	private static ObjectArrayList<LiftFloor> collectFloors(World world, BlockPos blockPos, PlayerEntity playerEntity) {
+		final ObjectOpenHashSet<BlockPos> blacklistedBlockPos = new ObjectOpenHashSet<>();
+		final ObjectArrayList<LiftFloor> liftFloors1 = new ObjectArrayList<>();
+		if (!findPath(world, blockPos, null, liftFloors1, new ObjectArrayList<>(), blacklistedBlockPos, true, false)) {
+			playerEntity.sendMessage(TranslationProvider.GUI_MTR_LIFT_TRACK_REQUIRED.getText(), true);
+			return null;
+		}
+
+		blacklistedBlockPos.remove(blockPos);
+		final ObjectArrayList<LiftFloor> liftFloors2 = new ObjectArrayList<>();
+		findPath(world, blockPos, null, liftFloors2, new ObjectArrayList<>(), blacklistedBlockPos, false, false);
+
+		if (liftFloors1.isEmpty() && liftFloors2.isEmpty()) {
+			return null;
+		}
+
+		final ObjectArrayList<LiftFloor> liftFloors = new ObjectArrayList<>();
+		liftFloors.addAll(reverseList(liftFloors1));
+		liftFloors.addAll(liftFloors2);
+
+		if (liftFloors.size() == 1) {
+			playerEntity.sendMessage(TranslationProvider.GUI_MTR_LIFT_MIN_FLOORS_REQUIRED.getText(), true);
+			return null;
+		}
+
+		final boolean needsReverse = Utilities.getElement(liftFloors, -1).getPosition().getY() < Utilities.getElement(liftFloors, 0).getPosition().getY();
+		return needsReverse ? reverseList(liftFloors) : liftFloors;
+	}
+
+	private static Lift createLift(ObjectArrayList<LiftFloor> liftFloors) {
+		final Lift lift = new Lift(new MinecraftClientData());
+		lift.setFloors(liftFloors);
+		lift.setDimensions(3, 2, 2, 0, 0, 0);
+		lift.setStyle(CustomResourceLoader.DEFAULT_LIFT_TRANSPARENT_ID);
+		return lift;
 	}
 
 	/**
@@ -145,11 +166,4 @@ public class ItemLiftRefresher extends ItemExtension implements DirectionHelper 
 		return liftFloorsReversed;
 	}
 
-	private static void sendUpdate(ServerWorld serverWorld, ObjectArrayList<LiftFloor> liftFloors) {
-		final Lift lift = new Lift(new MinecraftClientData());
-		lift.setFloors(liftFloors);
-		lift.setDimensions(3, 2, 2, 0, 0, 0);
-		lift.setStyle(CustomResourceLoader.DEFAULT_LIFT_TRANSPARENT_ID);
-		Init.sendMessageC2S(OperationProcessor.GENERATE_BY_LIFT, serverWorld.getServer(), new World(serverWorld.data), lift, null, null);
-	}
 }

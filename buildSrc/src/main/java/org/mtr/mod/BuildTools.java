@@ -3,6 +3,7 @@ package org.mtr.mod;
 import com.crowdin.client.Client;
 import com.crowdin.client.core.model.Credentials;
 import com.crowdin.client.translations.model.CrowdinTranslationCreateProjectBuildForm;
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -61,22 +62,90 @@ public class BuildTools {
 		this.loader = loader;
 		path = project.getProjectDir().toPath();
 		version = project.getVersion().toString();
-		majorVersion = Integer.parseInt(minecraftVersion.split("\\.")[1]);
-		javaLanguageVersion = majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : 17;
+		// 26.x 起版本號不再以「1.」開頭
+		final String[] versionParts = minecraftVersion.split("\\.");
+		majorVersion = Integer.parseInt(versionParts[versionParts[0].equals("1") ? 1 : 0]);
+		javaLanguageVersion = majorVersion >= 26 ? 25 : majorVersion <= 16 ? 8 : majorVersion == 17 ? 16 : majorVersion >= 21 ? 21 : 17;
 
 		final Path accessWidenerPath = path.resolve("src/main/resources").resolve(loader.equals("fabric") ? "" : "META-INF");
 		Files.createDirectories(accessWidenerPath);
-		CreateAccessWidener.create(minecraftVersion, loader, accessWidenerPath.resolve(loader.equals("fabric") ? "mtr.accesswidener" : "accesstransformer.cfg"));
-
 		final Path mixinPath = path.resolve("src/main/java/org/mtr/mixin");
 		Files.createDirectories(mixinPath);
-		CreateClientWorldRenderingMixin.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
-		CreatePlayerTeleportationStateAccessor.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
-		CreatePlayerRendererOffsetMixin.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
+
+		if (majorVersion >= 26) {
+			// 26.x 的 mixin 直接納入版本控制，只需要複製 access widener
+			Files.copy(path.resolve("src/main/resources/minecraft-mappings.accesswidener"), accessWidenerPath.resolve("mtr.accesswidener"), StandardCopyOption.REPLACE_EXISTING);
+		} else if (minecraftVersion.equals("1.21.11") && loader.equals("fabric")) {
+			copy12111FabricMixins(accessWidenerPath.resolve("mtr.accesswidener"), mixinPath);
+		} else {
+			CreateAccessWidener.create(minecraftVersion, loader, accessWidenerPath.resolve(loader.equals("fabric") ? "mtr.accesswidener" : "accesstransformer.cfg"));
+			CreateClientWorldRenderingMixin.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
+			CreatePlayerTeleportationStateAccessor.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
+			CreatePlayerRendererOffsetMixin.create(minecraftVersion, loader, mixinPath, "org.mtr.mixin");
+		}
+	}
+
+	private void copy12111FabricMixins(Path accessWidenerDestination, Path mixinPath) throws IOException {
+		final Path mappingsRoot = path.getParent().resolveSibling("Minecraft-Mappings");
+		final Path mixinsDir = mappingsRoot.resolve("build/mixins/fabric/1.21.11");
+		final Path mappingSources = mappingsRoot.resolve("fabric/1.21.11-mapping/src/main");
+
+		final Path awSource = Files.exists(mixinsDir.resolve("access-widener"))
+				? mixinsDir.resolve("access-widener")
+				: mappingSources.resolve("resources/minecraft-mappings.accesswidener");
+		if (Files.isRegularFile(awSource)) {
+			Files.copy(awSource, accessWidenerDestination, StandardCopyOption.REPLACE_EXISTING);
+		} else if (!Files.isRegularFile(accessWidenerDestination)) {
+			throw new IOException("Missing access widener: " + accessWidenerDestination + " (or " + awSource + ")");
+		}
+
+		final String[] mixinNames = {"ClientWorldRenderingMixin", "PlayerTeleportationStateAccessor", "PlayerRendererOffsetMixin", "PerspectiveProjectionMatrixBufferMixin", "LevelRendererRenderMatricesMixin"};
+		for (final String mixinName : mixinNames) {
+			Path source = mixinsDir.resolve(mixinName);
+			if (!Files.exists(source)) {
+				source = mappingSources.resolve("java/org/mtr/mapping/mixin/" + mixinName + ".java");
+			}
+			final Path destination = mixinPath.resolve(mixinName + ".java");
+			if (!Files.exists(source)) {
+				// Keep vendored fabric mixins (patch2 projection/matrix capture) when sibling Minecraft-Mappings is absent.
+				if (Files.exists(destination)) {
+					continue;
+				}
+				throw new IOException("Missing mixin source for " + mixinName + " (expected under Minecraft-Mappings or " + destination + ")");
+			}
+			String content = FileUtils.readFileToString(source.toFile(), StandardCharsets.UTF_8);
+			content = content.replace("package org.mtr.mapping.mixin;", "package org.mtr.mixin;");
+			content = content.replace("package @package@;", "package org.mtr.mixin;");
+			FileUtils.write(destination.toFile(), content, StandardCharsets.UTF_8);
+		}
 	}
 
 	public String getFabricVersion() {
 		return getJson("https://meta.fabricmc.net/v2/versions/loader/" + minecraftVersion).getAsJsonArray().get(0).getAsJsonObject().getAsJsonObject("loader").get("version").getAsString();
+	}
+
+	public void generateWebsiteResources() throws IOException {
+		final Path websitePath = path.getParent().resolve("website/dist/website/browser");
+		if (!Files.isRegularFile(websitePath.resolve("index.html"))) {
+			throw new IOException("Build the website first: npm ci --prefix website && npm run build --prefix website");
+		}
+		final Gson gson = new Gson();
+		final StringBuilder source = new StringBuilder("package org.mtr.mod.generated;public final class WebserverResources{@org.jspecify.annotations.Nullable public static String get(String resource){switch(resource.startsWith(\"/\")?resource.substring(1):resource){");
+		try (final Stream<Path> files = Files.walk(websitePath)) {
+			for (final Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+				final String resource = websitePath.relativize(file).toString().replace('\\', '/');
+				final String text = Files.readString(file, StandardCharsets.UTF_8);
+				source.append("case ").append(gson.toJson(resource)).append(":return new StringBuilder()");
+				for (int offset = 0; offset < text.length(); offset += 8000) {
+					source.append(".append(").append(gson.toJson(text.substring(offset, Math.min(text.length(), offset + 8000)))).append(')');
+				}
+				source.append(".toString();");
+			}
+		}
+		source.append("default:return null;}}}");
+		final Path output = path.resolve("src/main/java/org/mtr/mod/generated/WebserverResources.java");
+		Files.createDirectories(output.getParent());
+		Files.writeString(output, source.toString(), StandardCharsets.UTF_8);
 	}
 
 	public String getYarnVersion() {
@@ -92,6 +161,10 @@ public class BuildTools {
 	}
 
 	public boolean hasJadeSupport() {
+		// TODO 26.2 的 Jade / WTHIT 整合尚未移植
+		if (minecraftVersion.equals("1.21.11") || majorVersion >= 26) {
+			return false;
+		}
 		return loader.equals("fabric") ? majorVersion >= 17 : majorVersion >= 19;
 	}
 
@@ -105,6 +178,9 @@ public class BuildTools {
 	}
 
 	public boolean hasWthitSupport() {
+		if (minecraftVersion.equals("1.21.11") || majorVersion >= 26) {
+			return false;
+		}
 		return majorVersion >= 17;
 	}
 
@@ -122,6 +198,9 @@ public class BuildTools {
 	public String getModMenuVersion() {
 		if (minecraftVersion.equals("1.20.4")) {
 			return "9.0.0"; // TODO latest version not working
+		}
+		if (minecraftVersion.equals("1.21.11")) {
+			return "17.0.1-beta.1";
 		}
 		final String modIdString = "modmenu";
 		return new ModId(modIdString, ModProvider.MODRINTH).getModFiles(minecraftVersion, ModLoader.FABRIC, "").get(0).fileName.split("\\.jar")[0].replace(modIdString + "-", "");
@@ -201,6 +280,7 @@ public class BuildTools {
 	}
 
 	public void generateTranslations() throws IOException {
+		injectAcknowledgements();
 		final StringBuilder stringBuilder = new StringBuilder("package org.mtr.mod.generated.lang;import org.mtr.mapping.holder.MutableText;import org.mtr.mapping.holder.Text;import org.mtr.mapping.mapper.GraphicsHolder;import org.mtr.mapping.mapper.TextHelper;public interface TranslationProvider{\n");
 		JsonParser.parseString(FileUtils.readFileToString(path.resolve("src/main/resources/assets/mtr/lang/en_us.json").toFile(), StandardCharsets.UTF_8)).getAsJsonObject().entrySet().forEach(entry -> {
 			final String key = entry.getKey();
@@ -218,8 +298,71 @@ public class BuildTools {
 		FileUtils.write(path.resolve("src/main/java/org/mtr/mod/generated/lang/TranslationProvider.java").toFile(), stringBuilder.toString(), StandardCharsets.UTF_8);
 	}
 
+	/**
+	 * Appends port acknowledgements into every language file.
+	 * Chinese locales use 爱玩电脑的小融融; all other locales use Artist Rong.
+	 * Unlocalized author metadata (fabric.mod.json / mods.toml) stays English.
+	 */
+	public void injectAcknowledgements() throws IOException {
+		final Path langDir = path.resolve("src/main/resources/assets/mtr/lang");
+		if (!Files.isDirectory(langDir)) {
+			return;
+		}
+
+		final JsonObject chineseAcknowledgements = new JsonObject();
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgements", "鸣谢：爱玩电脑的小融融（RongMC 服务器腐竹，提供开发环境支持）、48545454646（移植者）、CANGLONGb（测试者）");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_rong", "爱玩电脑的小融融");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_rong_detail", "RongMC 服务器腐竹，提供开发环境支持");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_porter", "48545454646");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_porter_detail", "移植者");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_tester", "CANGLONGb");
+		chineseAcknowledgements.addProperty("gui.mtr.acknowledgement_tester_detail", "测试者");
+
+		final JsonObject chineseTraditionalAcknowledgements = new JsonObject();
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgements", "鳴謝：愛玩電腦的小融融（RongMC 伺服器腐竹，提供開發環境支援）、48545454646（移植者）、CANGLONGb（測試者）");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_rong", "愛玩電腦的小融融");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_rong_detail", "RongMC 伺服器腐竹，提供開發環境支援");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_porter", "48545454646");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_porter_detail", "移植者");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_tester", "CANGLONGb");
+		chineseTraditionalAcknowledgements.addProperty("gui.mtr.acknowledgement_tester_detail", "測試者");
+
+		final JsonObject defaultAcknowledgements = new JsonObject();
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgements", "Acknowledgements: Artist Rong (RongMC server owner; development tooling support), 48545454646 (porter), CANGLONGb (tester)");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_rong", "Artist Rong");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_rong_detail", "RongMC server owner; development tooling support");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_porter", "48545454646");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_porter_detail", "Porter");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_tester", "CANGLONGb");
+		defaultAcknowledgements.addProperty("gui.mtr.acknowledgement_tester_detail", "Tester");
+
+		try (final Stream<Path> stream = Files.list(langDir)) {
+			stream.filter(langPath -> langPath.getFileName().toString().endsWith(".json")).forEach(langPath -> {
+				try {
+					final String fileName = langPath.getFileName().toString().toLowerCase(Locale.ENGLISH);
+					final JsonObject acknowledgements;
+					if (fileName.startsWith("zh_cn")) {
+						acknowledgements = chineseAcknowledgements;
+					} else if (fileName.startsWith("zh_")) {
+						acknowledgements = chineseTraditionalAcknowledgements;
+					} else {
+						acknowledgements = defaultAcknowledgements;
+					}
+
+					final JsonObject langObject = Files.exists(langPath)
+							? JsonParser.parseString(FileUtils.readFileToString(langPath.toFile(), StandardCharsets.UTF_8)).getAsJsonObject()
+							: new JsonObject();
+					acknowledgements.entrySet().forEach(entry -> langObject.add(entry.getKey(), entry.getValue()));
+					FileUtils.write(langPath.toFile(), langObject.toString(), StandardCharsets.UTF_8);
+				} catch (Exception e) {
+					LOGGER.error("", e);
+				}
+			});
+		}
+	}
+
 	public void copyLootTables(String namespace) throws IOException {
-		final Path directory = path.resolve("src/main/resources/data").resolve(namespace).resolve("loot_tables/blocks");
+		final Path directory = path.resolve("src/main/resources/data").resolve(namespace).resolve(majorVersion >= 21 ? "loot_table/blocks" : "loot_tables/blocks");
 		Files.createDirectories(directory);
 		try (final Stream<Path> stream = Files.list(path.resolve("src/main/loot_table_templates").resolve(namespace))) {
 			stream.forEach(lootTablePath -> {

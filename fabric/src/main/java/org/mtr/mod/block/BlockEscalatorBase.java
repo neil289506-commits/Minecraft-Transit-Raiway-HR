@@ -56,6 +56,11 @@ public abstract class BlockEscalatorBase extends BlockExtension implements IBloc
 	}
 
 	protected final EnumEscalatorOrientation getOrientation(BlockView world, BlockPos pos, BlockState state) {
+		return computeOrientation(world, pos, state);
+	}
+
+	/** Public for placement refresh so clients get the correct model variant immediately. */
+	public static EnumEscalatorOrientation computeOrientation(BlockView world, BlockPos pos, BlockState state) {
 		final Direction facing = IBlock.getStatePropertySafe(state, FACING);
 
 		final BlockPos posAhead = pos.offset(facing);

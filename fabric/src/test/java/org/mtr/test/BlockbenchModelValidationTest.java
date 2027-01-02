@@ -9,7 +9,6 @@ import org.mtr.mod.Init;
 import org.mtr.mod.resource.BlockbenchModelValidator;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 
 public final class BlockbenchModelValidationTest {
@@ -21,12 +20,11 @@ public final class BlockbenchModelValidationTest {
 				final String id = FilenameUtils.getBaseName(path.toString());
 				Init.LOGGER.info("Validating {}", id);
 
-				try {
-					final JsonObject modelObject = JsonParser.parseReader(Files.newBufferedReader(path)).getAsJsonObject();
+				try (final java.io.Reader reader = Files.newBufferedReader(path)) {
+					final JsonObject modelObject = JsonParser.parseReader(reader).getAsJsonObject();
 					BlockbenchModelValidator.validate(modelObject, id, Assertions::assertTrue);
-					Files.write(path, modelObject.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.TRUNCATE_EXISTING);
 				} catch (IOException e) {
-					e.printStackTrace();
+					Assertions.fail("Unable to validate " + path, e);
 				}
 			});
 		}

@@ -2,6 +2,7 @@ package org.mtr.mod.screen;
 
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
+import org.mtr.mod.resource.OptimizedRendererWrapper;
 import org.mtr.mod.Init;
 import org.mtr.mod.Keys;
 import org.mtr.mod.Patreon;
@@ -97,7 +98,7 @@ public class ConfigScreen extends MTRScreenBase implements IGui {
 		sliderDynamicTextureResolution.setValue(client.getDynamicTextureResolution());
 		sliderTrainOscillationMultiplier.setHeight(BUTTON_HEIGHT);
 		sliderTrainOscillationMultiplier.setValue((int) (client.getVehicleOscillationMultiplier() * 10));
-		buttonDefaultRail3D.active = OptimizedRenderer.hasOptimizedRendering();
+		buttonDefaultRail3D.active = OptimizedRendererWrapper.isEnabled();
 		buttonSupportPatreon.setMessage2(TranslationProvider.GUI_MTR_SUPPORT.getText());
 
 		addChild(new ClickableWidget(buttonShowAnnouncementMessages));
@@ -120,6 +121,10 @@ public class ConfigScreen extends MTRScreenBase implements IGui {
 			drawHeader(graphicsHolder);
 
 			final int yStart1 = SQUARE_SIZE + TEXT_PADDING + TEXT_PADDING / 2;
+			for (int row = 1; row <= 10; row++) {
+				TransitUi.rectangle(graphicsHolder, SQUARE_SIZE - 6, BUTTON_HEIGHT * row + yStart1 - 4,
+						width - (SQUARE_SIZE - 6) * 2, BUTTON_HEIGHT, (row & 1) == 0 ? 0xD91A2B40 : 0xD91C3048);
+			}
 			int i = 1;
 			graphicsHolder.drawText(TranslationProvider.OPTIONS_MTR_SHOW_ANNOUNCEMENT_MESSAGES.getMutableText(), SQUARE_SIZE, BUTTON_HEIGHT * (i++) + yStart1, ARGB_WHITE, false, GraphicsHolder.getDefaultLight());
 			graphicsHolder.drawText(TranslationProvider.OPTIONS_MTR_USE_TTS_ANNOUNCEMENTS.getMutableText(), SQUARE_SIZE, BUTTON_HEIGHT * (i++) + yStart1, ARGB_WHITE, false, GraphicsHolder.getDefaultLight());

@@ -1,206 +1,92 @@
 package org.mtr.mod.render;
 
-import com.logisticscraft.occlusionculling.OcclusionCullingInstance;
-import com.logisticscraft.occlusionculling.util.Vec3d;
 import org.mtr.core.data.Lift;
 import org.mtr.core.data.LiftDirection;
 import org.mtr.core.data.LiftFloor;
 import org.mtr.core.data.Position;
 import org.mtr.core.tool.Vector;
-import org.mtr.libraries.it.unimi.dsi.fastutil.ints.IntObjectImmutablePair;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectArrayList;
-import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectBooleanImmutablePair;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.ObjectObjectImmutablePair;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.GraphicsHolder;
-import org.mtr.mapping.mapper.OptimizedRenderer;
 import org.mtr.mod.Init;
 import org.mtr.mod.Items;
+import org.mtr.mod.client.MinecraftClientData;
+import org.mtr.mod.item.ItemLiftRefresher;
+import org.mtr.mod.model.ModelSmallCube;
 import org.mtr.mod.block.BlockLiftTrackFloor;
 import org.mtr.mod.client.CustomResourceLoader;
 import org.mtr.mod.client.IDrawing;
-import org.mtr.mod.client.MinecraftClientData;
-import org.mtr.mod.client.VehicleRidingMovement;
 import org.mtr.mod.data.IGui;
-import org.mtr.mod.item.ItemLiftRefresher;
 import org.mtr.mod.model.ModelLift1;
-import org.mtr.mod.model.ModelSmallCube;
 import org.mtr.mod.resource.LiftResource;
 
 import javax.annotation.Nullable;
-import java.util.function.Function;
 
 public class RenderLifts implements IGui {
 
 	private static final int LIFT_DISPLAY_COLOR = 0xFFFF0000;
-	private static final ModelSmallCube MODEL_SMALL_CUBE = new ModelSmallCube(new Identifier("textures/block/redstone_block.png"));
+	private static final ModelSmallCube FLOOR_MARKER = new ModelSmallCube(new Identifier("textures/block/redstone_block.png"));
 	private static final float LIFT_DOOR_VALUE = 0.75F;
 	private static final float LIFT_FLOOR_PADDING = 0.25F;
 
-	public static void render(long millisElapsed, Vector3d cameraShakeOffset) {
-		final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-		final ClientWorld clientWorld = minecraftClient.getWorldMapped();
-		final ClientPlayerEntity clientPlayerEntity = minecraftClient.getPlayerMapped();
-		if (clientWorld == null || clientPlayerEntity == null) {
-			return;
-		}
-
-		final ObjectArrayList<Function<OcclusionCullingInstance, Runnable>> cullingTasks = new ObjectArrayList<>();
-		final Vector3d cameraPosition = minecraftClient.getGameRendererMapped().getCamera().getPos();
-		final Vec3d camera = new Vec3d(cameraPosition.getXMapped(), cameraPosition.getYMapped(), cameraPosition.getZMapped());
-
-		final boolean canRide = !clientPlayerEntity.isSpectator();
-		final boolean isHoldingRefresher = clientPlayerEntity.isHolding(Items.LIFT_REFRESHER.get());
-
-		MinecraftClientData.getInstance().liftWrapperList.values().forEach(liftWrapper -> {
-			final Lift lift = liftWrapper.getLift();
-
-			if (isHoldingRefresher) {
-				// Render lift path for debugging
-				final LiftFloor[] previousLiftFloor = {null};
-				lift.iterateFloors(liftFloor -> {
-					final Position position = liftFloor.getPosition();
-					final StoredMatrixTransformations storedMatrixTransformations = new StoredMatrixTransformations(position.getX(), position.getY(), position.getZ());
-					MODEL_SMALL_CUBE.render(storedMatrixTransformations, GraphicsHolder.getDefaultLight());
-
-					if (previousLiftFloor[0] != null) {
-						final Position position1 = liftFloor.getPosition();
-						final Position position2 = previousLiftFloor[0].getPosition();
-						MainRenderer.scheduleRender(QueuedRenderLayer.LINES, (graphicsHolder, offset) -> {
-							final ObjectArrayList<Vector> trackPositions = ItemLiftRefresher.findPath(new World(clientWorld.data), position1, position2);
-							for (int i = 1; i < trackPositions.size(); i++) {
-								graphicsHolder.drawLineInWorld(
-										(float) (trackPositions.get(i - 1).x - offset.getXMapped() + 0.5),
-										(float) (trackPositions.get(i - 1).y - offset.getYMapped() + 0.5),
-										(float) (trackPositions.get(i - 1).z - offset.getZMapped() + 0.5),
-										(float) (trackPositions.get(i).x - offset.getXMapped() + 0.5),
-										(float) (trackPositions.get(i).y - offset.getYMapped() + 0.5),
-										(float) (trackPositions.get(i).z - offset.getZMapped() + 0.5),
-										ARGB_WHITE
-								);
-							}
-						});
+	static void renderTrackDiagnostics() {
+		final var client = MinecraftClient.getInstance();
+		final var player = client.getPlayerMapped();
+		final var level = client.getWorldMapped();
+		if (player == null || level == null || !player.isHolding(Items.LIFT_REFRESHER.get())) return;
+		final var world = new World(level.data);
+		MinecraftClientData.getInstance().liftWrapperList.values().forEach(wrapper -> {
+			final Position[] previous = {null};
+			wrapper.getLift().iterateFloors(floor -> {
+				final Position current = floor.getPosition();
+				FLOOR_MARKER.render(new StoredMatrixTransformations(current.getX(), current.getY(), current.getZ()),
+						GraphicsHolder.getDefaultLight());
+				if (previous[0] != null) {
+					final var path = ItemLiftRefresher.findPath(world, previous[0], current);
+					for (int index = 1; index < path.size(); index++) {
+						final Vector from = path.get(index - 1);
+						final Vector to = path.get(index);
+						RenderLiftLinks.scheduleSegmentedLine(from.x + .5, from.y, from.z + .5,
+								to.x + .5, to.y, to.z + .5, ARGB_WHITE);
 					}
-
-					previousLiftFloor[0] = liftFloor;
-				});
-			}
-
-			// Calculating vehicle transformations in advance
-			final PositionAndRotation absolutePositionAndRotation = getLiftPositionAndRotation(clientWorld, lift);
-			cullingTasks.add(occlusionCullingInstance -> {
-				final double longestDimension = Math.max(lift.getHeight(), Math.max(lift.getWidth(), lift.getDepth()));
-				final boolean shouldRender = occlusionCullingInstance.isAABBVisible(new Vec3d(
-						absolutePositionAndRotation.position.x - longestDimension,
-						absolutePositionAndRotation.position.y - longestDimension,
-						absolutePositionAndRotation.position.z - longestDimension
-				), new Vec3d(
-						absolutePositionAndRotation.position.x + longestDimension,
-						absolutePositionAndRotation.position.y + longestDimension,
-						absolutePositionAndRotation.position.z + longestDimension
-				), camera);
-				return () -> liftWrapper.shouldRender = shouldRender;
+				}
+				previous[0] = current;
 			});
-
-			if (liftWrapper.shouldRender) {
-				// Riding offset
-				final IntObjectImmutablePair<ObjectObjectImmutablePair<Vector3d, Double>> ridingVehicleCarNumberAndOffset = VehicleRidingMovement.getRidingVehicleCarNumberAndOffset(lift.getId());
-				final PositionAndRotation ridingCarPositionAndRotation;
-				final Vector3d offsetVector;
-				final Double offsetRotation;
-				if (ridingVehicleCarNumberAndOffset == null) {
-					ridingCarPositionAndRotation = null;
-					offsetVector = null;
-					offsetRotation = null;
-				} else {
-					ridingCarPositionAndRotation = absolutePositionAndRotation;
-					offsetVector = ridingVehicleCarNumberAndOffset.right().left();
-					offsetRotation = ridingVehicleCarNumberAndOffset.right().right();
-				}
-
-				final PositionAndRotation renderingPositionAndRotation = RenderVehicles.getRenderPositionAndRotation(offsetVector, offsetRotation, ridingCarPositionAndRotation, absolutePositionAndRotation, cameraShakeOffset);
-
-				// A temporary list to store all floors and doorways
-				final ObjectArrayList<ObjectBooleanImmutablePair<Box>> floorsAndDoorways = new ObjectArrayList<>();
-				// Find open doorways (close to platform blocks, unlocked platform screen doors, or unlocked automatic platform gates)
-				final ObjectArrayList<Box> openDoorways = new ObjectArrayList<>();
-
-				final Box doorway1 = new Box(-LIFT_DOOR_VALUE, 0, -lift.getDepth() / 2 + LIFT_FLOOR_PADDING, LIFT_DOOR_VALUE, 0, -lift.getDepth() / 2);
-				final Box doorway2 = new Box(-LIFT_DOOR_VALUE, 0, lift.getDepth() / 2 - LIFT_FLOOR_PADDING, LIFT_DOOR_VALUE, 0, lift.getDepth() / 2);
-				final boolean doorway1Open;
-				final boolean doorway2Open;
-				if (lift.hasCoolDown()) {
-					doorway1Open = RenderVehicleHelper.canOpenDoors(doorway1, absolutePositionAndRotation, Math.min(lift.getDoorValue(), LIFT_DOOR_VALUE));
-					doorway2Open = lift.getIsDoubleSided() && RenderVehicleHelper.canOpenDoors(doorway2, absolutePositionAndRotation, Math.min(lift.getDoorValue(), LIFT_DOOR_VALUE));
-					if (doorway1Open) {
-						openDoorways.add(doorway1);
-					}
-					if (doorway2Open) {
-						openDoorways.add(doorway2);
-					}
-				} else {
-					doorway1Open = false;
-					doorway2Open = false;
-				}
-
-				if (canRide) {
-					// Player position relative to the car
-					final Vector3d playerPosition = absolutePositionAndRotation.transformBackwards(clientPlayerEntity.getPos(), Vector3d::rotateX, Vector3d::rotateY, Vector3d::add);
-					// Check and mount player
-					VehicleRidingMovement.startRiding(openDoorways, 0, 0, lift.getId(), 0, playerPosition.getXMapped(), playerPosition.getYMapped(), playerPosition.getZMapped(), absolutePositionAndRotation.yaw);
-
-					final Box floor = new Box(-lift.getWidth() / 2 + LIFT_FLOOR_PADDING, 0, -lift.getDepth() / 2 + LIFT_FLOOR_PADDING, lift.getWidth() / 2 - LIFT_FLOOR_PADDING, 0, lift.getDepth() / 2 - LIFT_FLOOR_PADDING);
-					floorsAndDoorways.add(new ObjectBooleanImmutablePair<>(floor, true));
-					RenderVehicleHelper.renderFloorOrDoorway(floor, ARGB_WHITE, playerPosition, renderingPositionAndRotation, offsetVector == null);
-
-					openDoorways.forEach(doorway -> {
-						floorsAndDoorways.add(new ObjectBooleanImmutablePair<>(doorway, false));
-						RenderVehicleHelper.renderFloorOrDoorway(doorway, 0xFFFF0000, playerPosition, renderingPositionAndRotation, offsetVector == null);
-					});
-				}
-
-				// Render the lift
-				final StoredMatrixTransformations storedMatrixTransformations = RenderVehicles.getStoredMatrixTransformations(offsetVector == null, renderingPositionAndRotation, 0);
-				new ModelLift1((int) Math.round(lift.getHeight() * 2), (int) Math.round(lift.getWidth()), (int) Math.round(lift.getDepth()), lift.getIsDoubleSided()).render(
-						storedMatrixTransformations,
-						null,
-						getLiftResource(lift.getStyle()).getTexture(),
-						absolutePositionAndRotation.light,
-						doorway1Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0, doorway2Open ? lift.getDoorValue() / LIFT_DOOR_VALUE : 0, false,
-						0, 1, true, true, false, true, false
-				);
-
-				// Render the display inside the lift
-				for (int i = 0; i < (lift.getIsDoubleSided() ? 2 : 1); i++) {
-					final boolean shouldRotate = i == 0;
-					final StoredMatrixTransformations storedMatrixTransformationsNew = storedMatrixTransformations.copy();
-					storedMatrixTransformationsNew.add(graphicsHolder -> {
-						if (shouldRotate) {
-							graphicsHolder.rotateYDegrees(180);
-						}
-						graphicsHolder.translate(0.875F, -1.5, lift.getDepth() / 2 - 0.25 - SMALL_OFFSET);
-					});
-					renderLiftDisplay(storedMatrixTransformationsNew, new World(clientWorld.data), lift, 0.1875F, 0.3125F);
-				}
-
-				if (canRide) {
-					// Main logic for player movement inside the car
-					VehicleRidingMovement.movePlayer(
-							millisElapsed, lift.getId(), 0,
-							floorsAndDoorways,
-							null, null, null,
-							absolutePositionAndRotation
-					);
-				}
-			}
 		});
+	}
 
-		if (!OptimizedRenderer.renderingShadows()) {
-			MainRenderer.WORKER_THREAD.scheduleLifts(occlusionCullingInstance -> {
-				final ObjectArrayList<Runnable> tasks = new ObjectArrayList<>();
-				cullingTasks.forEach(occlusionCullingInstanceRunnableFunction -> tasks.add(occlusionCullingInstanceRunnableFunction.apply(occlusionCullingInstance)));
-				minecraftClient.execute(() -> tasks.forEach(Runnable::run));
+	static void prepareEntity(TransportEntityRenderer.State state, @Nullable Lift lift, ClientWorld world) {
+		final PositionAndRotation pose = state.pose;
+		final var matrices = RenderVehicles.getStoredMatrixTransformations(true, pose, 0);
+		final float door = Math.min(state.liftDoor, LIFT_DOOR_VALUE);
+		final boolean front = door > 0 && RenderVehicleHelper.canOpenDoors(
+				new Box(-LIFT_DOOR_VALUE, 0, -state.cabinDepth / 2 + LIFT_FLOOR_PADDING, LIFT_DOOR_VALUE, 0, -state.cabinDepth / 2), pose, door, state.cabinHeight);
+		final boolean back = door > 0 && state.liftDoubleSided && RenderVehicleHelper.canOpenDoors(
+				new Box(-LIFT_DOOR_VALUE, 0, state.cabinDepth / 2 - LIFT_FLOOR_PADDING, LIFT_DOOR_VALUE, 0, state.cabinDepth / 2), pose, door, state.cabinHeight);
+		final LiftResource resource = getLiftResource(state.liftStyle);
+		final boolean[] imported = {false};
+		if (!resource.getObjectModelId().isEmpty()) {
+			CustomResourceLoader.getObjectById(resource.getObjectModelId(), object -> {
+				final var mesh = object.getDynamicVehicleModel();
+				if (mesh != null) {
+					mesh.render(matrices, null, 0, new int[]{0}, pose.light, new ObjectArrayList<>(), false);
+					imported[0] = true;
+				}
 			});
+		}
+		if (!imported[0]) new ModelLift1((int) Math.round(state.cabinHeight * 2),
+				(int) Math.round(state.cabinWidth), (int) Math.round(state.cabinDepth), state.liftDoubleSided).render(matrices, null, resource.getTexture(), pose.light,
+				front ? door / LIFT_DOOR_VALUE : 0, back ? door / LIFT_DOOR_VALUE : 0,
+				false, 0, 1, true, true, false, true, false);
+		for (int side = 0; lift != null && side < (state.liftDoubleSided ? 2 : 1); side++) {
+			final boolean rotate = side == 0;
+			final var display = matrices.copy();
+			display.add(graphics -> {
+				if (rotate) graphics.rotateYDegrees(180);
+				graphics.translate(0.875F, -1.5, state.cabinDepth / 2 - 0.25 - SMALL_OFFSET);
+			});
+			renderLiftDisplay(display, new World(world.data), lift, 0.1875F, 0.3125F);
 		}
 	}
 
@@ -254,12 +140,4 @@ public class RenderLifts implements IGui {
 		return liftResource == null ? CustomResourceLoader.getLifts().get(0) : liftResource;
 	}
 
-	private static PositionAndRotation getLiftPositionAndRotation(ClientWorld clientWorld, Lift lift) {
-		final Vector position = lift.getPosition((floorPosition1, floorPosition2) -> ItemLiftRefresher.findPath(new World(clientWorld.data), floorPosition1, floorPosition2));
-		return new PositionAndRotation(new Vector(
-				position.x + lift.getOffsetX(),
-				position.y + lift.getOffsetY(),
-				position.z + lift.getOffsetZ()
-		), -Math.PI / 2 - lift.getAngle().angleRadians, 0);
-	}
 }

@@ -6,7 +6,6 @@ import org.mtr.mapping.mapper.BlockEntityExtension;
 import org.mtr.mapping.mapper.BlockExtension;
 import org.mtr.mapping.mapper.BlockWithEntity;
 import org.mtr.mod.Blocks;
-import org.mtr.mod.Init;
 import org.mtr.mod.packet.PacketOpenBlockEntityScreen;
 
 import javax.annotation.Nonnull;
@@ -25,7 +24,7 @@ public abstract class BlockTrainSensorBase extends BlockExtension implements Blo
 			final BlockEntity entity = world.getBlockEntity(pos);
 			if (entity != null && entity.data instanceof BlockEntityBase) {
 				((BlockEntityBase) entity.data).markDirty2();
-				Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(pos));
+				PacketOpenBlockEntityScreen.sendOrOpen(world, player, pos);
 			}
 		});
 	}

@@ -1,10 +1,14 @@
 package org.mtr.mod;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
+import org.mtr.mod.data.PhysicalRails;
 import org.apache.commons.io.FileUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.mtr.core.Main;
+import org.mtr.mod.entity.TransportEntities;
+import org.mtr.mod.entity.TransportEntity;
 import org.mtr.core.data.Position;
 import org.mtr.core.operation.DepotOperationByName;
 import org.mtr.core.operation.SetTime;
@@ -72,7 +76,11 @@ public final class Init implements Utilities {
 	private static final ObjectArrayList<String> WORLD_ID_LIST = new ObjectArrayList<>();
 	private static final Object2ObjectAVLTreeMap<UUID, Runnable> RIDING_PLAYERS = new Object2ObjectAVLTreeMap<>();
 
+	private static TransportEntities transportEntities;
+	private static PhysicalRails physicalRails;
+
 	public static void init() {
+		TransportEntity.init();
 		LOGGER.info("Starting Minecraft with arguments:\n{}", String.join("\n", ManagementFactory.getRuntimeMXBean().getInputArguments()));
 		AsciiArt.print();
 		Blocks.init();
@@ -119,6 +127,7 @@ public final class Init implements Utilities {
 		REGISTRY.registerPacket(PacketUpdateTrainSensorConfig.class, PacketUpdateTrainSensorConfig::new);
 		REGISTRY.registerPacket(PacketUpdateVehiclesLifts.class, PacketUpdateVehiclesLifts::new);
 		REGISTRY.registerPacket(PacketUpdateVehicleRidingEntities.class, PacketUpdateVehicleRidingEntities::new);
+		REGISTRY.registerPacket(PacketTrainControls.class, PacketTrainControls::new);
 
 		// Register command
 		REGISTRY.registerCommand("mtr", commandBuilderMtr -> {
@@ -183,6 +192,8 @@ public final class Init implements Utilities {
 			serverPort = defaultPort <= 0 ? -1 : findFreePort(defaultPort);
 			main = new Main(minecraftServer.getSavePath(WorldSavePath.getRootMapped()).resolve("mtr"), serverPort, Config.getServer().getUseThreadedSimulation(), Config.getServer().getUseThreadedFileLoading(), webserverSetup, WORLD_ID_LIST.toArray(new String[0]));
 
+			physicalRails = new PhysicalRails(main);
+			transportEntities = new TransportEntities(main);
 			serverTick = 0;
 			lastSavedMillis = System.currentTimeMillis();
 			sendWorldTimeUpdate = () -> {
@@ -222,6 +233,8 @@ public final class Init implements Utilities {
 			if (main != null) {
 				main.stop();
 			}
+			transportEntities = null;
+			physicalRails = null;
 			serverPort = 0;
 			RIDING_PLAYERS.clear();
 		});
@@ -249,6 +262,18 @@ public final class Init implements Utilities {
 			RIDING_PLAYERS.values().forEach(Runnable::run);
 		});
 
+		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, generated) -> level.getServer().execute(() -> {
+			if (physicalRails != null) {
+				physicalRails.chunkLoaded(getWorldId(new World(level)), chunk);
+			}
+		}));
+
+		ServerChunkEvents.CHUNK_UNLOAD.register((level, chunk) -> level.getServer().execute(() -> {
+			if (physicalRails != null) {
+				physicalRails.chunkUnloaded(getWorldId(new World(level)), chunk.getPos());
+			}
+		}));
+
 		REGISTRY.eventRegistry.registerEndWorldTick(serverWorld -> {
 			final RailActionModule railActionModule = RAIL_ACTION_MODULES.get(serverWorld);
 			if (railActionModule != null) {
@@ -258,6 +283,12 @@ public final class Init implements Utilities {
 			if (main != null) {
 				final String dimension = getWorldId(new World(serverWorld.data));
 				main.processMessagesS2C(WORLD_ID_LIST.indexOf(dimension), queueObject -> MinecraftOperationProcessor.process(queueObject, serverWorld, dimension));
+				if (physicalRails != null) {
+					physicalRails.tick(serverWorld.data, dimension);
+				}
+				if (transportEntities != null) {
+					transportEntities.tick(serverWorld.data, dimension);
+				}
 			}
 		});
 

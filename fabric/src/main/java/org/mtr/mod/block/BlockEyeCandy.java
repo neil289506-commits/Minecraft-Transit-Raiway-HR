@@ -23,7 +23,8 @@ public class BlockEyeCandy extends BlockWaterloggable implements DirectionHelper
 	@Nonnull
 	@Override
 	public BlockState getPlacementState2(ItemPlacementContext itemPlacementContext) {
-		return super.getPlacementState2(itemPlacementContext).with(new Property<>(FACING.data), itemPlacementContext.getPlayerFacing().data);
+		final BlockState state = super.getPlacementState2(itemPlacementContext);
+		return (state == null ? getDefaultState2() : state).with(new Property<>(FACING.data), itemPlacementContext.getPlayerFacing().data);
 	}
 
 	@Nonnull
@@ -52,7 +53,7 @@ public class BlockEyeCandy extends BlockWaterloggable implements DirectionHelper
 			final org.mtr.mapping.holder.BlockEntity entity = world.getBlockEntity(pos);
 			if (entity != null && entity.data instanceof BlockEntity) {
 				((BlockEntity) entity.data).markDirty2();
-				Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(pos));
+				PacketOpenBlockEntityScreen.sendOrOpen(world, player, pos);
 			}
 		});
 	}

@@ -8,6 +8,8 @@ import org.mtr.mod.block.*;
 public final class BlockEntityTypes {
 
 	static {
+		PHYSICAL_RAIL = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "physical_rail"), BlockPhysicalRail.Data::new, Blocks.PHYSICAL_RAIL::get);
+		PHYSICAL_RAIL_NODE = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "physical_rail_node"), BlockPhysicalRail.Data::forNode, Blocks.RAIL_NODE::get);
 		APG_DOOR = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "apg_door"), BlockAPGDoor.BlockEntity::new, Blocks.APG_DOOR::get);
 		APG_GLASS = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "apg_glass"), BlockAPGGlass.BlockEntity::new, Blocks.APG_GLASS::get);
 		ARRIVAL_PROJECTOR_1_LARGE = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID, "arrival_projector_1_large"), BlockArrivalProjector1Large.BlockEntity::new, Blocks.ARRIVAL_PROJECTOR_1_LARGE::get);
@@ -74,6 +76,8 @@ public final class BlockEntityTypes {
 		EYE_CANDY = Init.REGISTRY.registerBlockEntityType(new Identifier(Init.MOD_ID_NTE, "eye_candy"), BlockEyeCandy.BlockEntity::new, Blocks.EYE_CANDY::get);
 	}
 
+	public static final BlockEntityTypeRegistryObject<BlockPhysicalRail.Data> PHYSICAL_RAIL;
+	public static final BlockEntityTypeRegistryObject<BlockPhysicalRail.Data> PHYSICAL_RAIL_NODE;
 	public static final BlockEntityTypeRegistryObject<BlockAPGDoor.BlockEntity> APG_DOOR;
 	public static final BlockEntityTypeRegistryObject<BlockAPGGlass.BlockEntity> APG_GLASS;
 	public static final BlockEntityTypeRegistryObject<BlockArrivalProjector1Large.BlockEntity> ARRIVAL_PROJECTOR_1_LARGE;

@@ -24,14 +24,18 @@
 		<div class="spacing"></div>
 	</div>
 } @else {
-	<div class="outer wrapper">
-		<mat-stepper class="wrapper" #stepper linear>
-			<mat-step class="wrapper" label="Prepare" [completed]="hasData()">
+	<main class="creator-shell">
+		<header class="creator-header">
+			<span class="creator-icon"><mat-icon>train</mat-icon></span>
+			<h1>Train model creator</h1>
+		</header>
+		<mat-stepper aria-label="Train model workflow" #stepper linear>
+			<mat-step class="wrapper" label="Start" [completed]="hasData()">
 				<ng-template class="wrapper" matStepContent>
 					<app-prepare class="wrapper" (nextStep)="stepper.next()"/>
 				</ng-template>
 			</mat-step>
-			<mat-step class="wrapper" label="Design" [completed]="hasData()">
+			<mat-step class="wrapper" label="Edit models" [completed]="hasData()">
 				<ng-template class="wrapper" matStepContent>
 					<app-edit class="wrapper"/>
 				</ng-template>
@@ -47,5 +51,5 @@
 				</ng-template>
 			</mat-step>
 		</mat-stepper>
-	</div>
+	</main>
 }

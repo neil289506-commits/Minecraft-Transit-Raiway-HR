@@ -33,9 +33,8 @@ public class LiftTrackFloorScreen extends MTRScreenBase implements IGui {
 
 		textFieldFloorNumber = new TextFieldWidgetExtension(0, 0, 0, SQUARE_SIZE, 8, TextCase.DEFAULT, null, "1");
 		textFieldFloorDescription = new TextFieldWidgetExtension(0, 0, 0, SQUARE_SIZE, 256, TextCase.DEFAULT, null, "Concourse");
-		checkboxShouldDing = new CheckboxWidgetExtension(0, 0, 0, SQUARE_SIZE, true, checked -> {
+		checkboxShouldDing = new CheckboxWidgetExtension(0, 0, 0, SQUARE_SIZE, TranslationProvider.GUI_MTR_LIFT_SHOULD_DING.getMutableText(), true, checked -> {
 		});
-		checkboxShouldDing.setMessage2(TranslationProvider.GUI_MTR_LIFT_SHOULD_DING.getText());
 
 		final ClientWorld clientWorld = MinecraftClient.getInstance().getWorldMapped();
 		if (clientWorld == null) {
@@ -67,7 +66,7 @@ public class LiftTrackFloorScreen extends MTRScreenBase implements IGui {
 
 		addChild(new ClickableWidget(textFieldFloorNumber));
 		addChild(new ClickableWidget(textFieldFloorDescription));
-//		addChild(new ClickableWidget(checkboxShouldDing));
+		addChild(new ClickableWidget(checkboxShouldDing));
 	}
 
 	@Override

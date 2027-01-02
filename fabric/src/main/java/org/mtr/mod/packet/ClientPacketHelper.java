@@ -2,6 +2,8 @@ package org.mtr.mod.packet;
 
 import org.mtr.core.data.Lift;
 import org.mtr.core.data.TransportMode;
+import org.mtr.core.serializer.JsonReader;
+import org.mtr.core.tool.Utilities;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.ScreenExtension;
 import org.mtr.mod.Init;
@@ -59,12 +61,61 @@ public final class ClientPacketHelper {
 		}
 	}
 
+	private static BlockPos pendingLiftCustomizationPos;
+	private static int pendingLiftCustomizationAttempts;
+
 	public static void openLiftCustomizationScreen(BlockPos blockPos) {
+		openLiftCustomizationScreen(blockPos, null);
+	}
+
+	public static void openLiftCustomizationScreen(BlockPos blockPos, String liftJson) {
+		if (liftJson != null && !liftJson.isEmpty() && tryOpenLiftCustomizationScreenFromJson(liftJson)) {
+			pendingLiftCustomizationPos = null;
+			return;
+		}
+		pendingLiftCustomizationPos = blockPos;
+		pendingLiftCustomizationAttempts = 0;
+		tryOpenPendingLiftCustomizationScreen();
+	}
+
+	/**
+	 * Called each client tick so lift data synced after GENERATE_BY_LIFT can be found.
+	 */
+	public static void tick() {
+		if (pendingLiftCustomizationPos != null) {
+			tryOpenPendingLiftCustomizationScreen();
+		}
+	}
+
+	private static boolean tryOpenLiftCustomizationScreenFromJson(String liftJson) {
+		try {
+			final MinecraftClientData minecraftClientData = MinecraftClientData.getInstance();
+			final Lift lift = new Lift(new JsonReader(Utilities.parseJson(liftJson)), minecraftClientData);
+			minecraftClientData.lifts.removeIf(existing -> existing.getId() == lift.getId() || existing.overlappingFloors(lift));
+			minecraftClientData.lifts.add(lift);
+			minecraftClientData.sync();
+			openScreen(new LiftCustomizationScreen(lift), screenExtension -> screenExtension instanceof LiftCustomizationScreen);
+			return true;
+		} catch (Exception e) {
+			Init.LOGGER.error("Failed to open lift customization screen from packet", e);
+			return false;
+		}
+	}
+
+	private static void tryOpenPendingLiftCustomizationScreen() {
+		final BlockPos blockPos = pendingLiftCustomizationPos;
+		if (blockPos == null) {
+			return;
+		}
 		for (final Lift lift : MinecraftClientData.getInstance().lifts) {
 			if (lift.getFloorIndex(Init.blockPosToPosition(blockPos)) >= 0) {
-				MinecraftClient.getInstance().openScreen(new Screen(new LiftCustomizationScreen(lift)));
-				break;
+				pendingLiftCustomizationPos = null;
+				openScreen(new LiftCustomizationScreen(lift), screenExtension -> screenExtension instanceof LiftCustomizationScreen);
+				return;
 			}
+		}
+		if (++pendingLiftCustomizationAttempts > 200) {
+			pendingLiftCustomizationPos = null;
 		}
 	}
 
@@ -86,9 +137,18 @@ public final class ClientPacketHelper {
 
 	private static void openScreen(ScreenExtension screenExtension, Predicate<ScreenExtension> isInstance) {
 		final MinecraftClient minecraftClient = MinecraftClient.getInstance();
-		final Screen screen = minecraftClient.getCurrentScreenMapped();
-		if (screen == null || screen.data instanceof ScreenExtension && !isInstance.test((ScreenExtension) screen.data)) {
+		final Runnable open = () -> {
+			final Screen screen = minecraftClient.getCurrentScreenMapped();
+			// Always replace vanilla/non-MTR screens. Skip only if the same MTR screen is already open.
+			if (screen != null && screen.data instanceof ScreenExtension && isInstance.test((ScreenExtension) screen.data)) {
+				return;
+			}
 			minecraftClient.openScreen(new Screen(screenExtension));
+		};
+		if (minecraftClient.isSameThread()) {
+			open.run();
+		} else {
+			minecraftClient.execute(open);
 		}
 	}
 

@@ -1,9 +1,9 @@
 package org.mtr.mod.screen;
 
-import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.holder.Screen;
 import org.mtr.mapping.holder.Text;
 import org.mtr.mapping.mapper.GraphicsHolder;
+import org.mtr.mapping.mapper.TransitUi;
 import org.mtr.mapping.mapper.GuiDrawing;
 import org.mtr.mapping.mapper.SliderWidgetExtension;
 import org.mtr.mapping.mapper.TextHelper;
@@ -65,33 +65,27 @@ public class WidgetShorterSlider extends SliderWidgetExtension implements IGui {
 
 	@Override
 	public void render(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float delta) {
-		final boolean isHovered = isHovered();
-
+		final int x = getX2();
+		final int y = getY2();
+		final int xOffset = maxValue == 0 ? 0 : Math.max(0, width - SLIDER_WIDTH) * getIntValue() / maxValue;
+		if (!TransitUi.customControl(graphicsHolder, this, width, height)) {
+			TransitUi.panel(graphicsHolder, x, y + 1, width, height - 2);
+		}
+		TransitUi.rectangle(graphicsHolder, x + 1, y + height / 2, width - 2, 1, TransitUi.BORDER);
+		TransitUi.rectangle(graphicsHolder, x + 1, y + height / 2, xOffset + SLIDER_WIDTH / 2, 1, TransitUi.MTR_ACCENT);
+		TransitUi.rectangle(graphicsHolder, x + xOffset + 2, y + 3, SLIDER_WIDTH - 4, height - 6,
+				isHoveredOrFocused() ? TransitUi.TEXT : TransitUi.MTR_ACCENT);
 		final GuiDrawing guiDrawing = new GuiDrawing(graphicsHolder);
-		guiDrawing.beginDrawingTexture(new Identifier(String.format("textures/gui/sprites/widget/slider%s.png", isHovered ? "_highlighted" : "")));
-		IGui.drawTexture(guiDrawing, getX2(), getY2(), 0F, 0, width / 2, height / 2, 200, 20);
-		IGui.drawTexture(guiDrawing, getX2(), getY2() + height / 2, 0F, 20 - height / 2F, width / 2, height / 2, 200, 20);
-		IGui.drawTexture(guiDrawing, getX2() + width / 2, getY2(), 200F - width / 2F, 0, width / 2, height / 2, 200, 20);
-		IGui.drawTexture(guiDrawing, getX2() + width / 2, getY2() + height / 2, 200F - width / 2F, 20 - height / 2F, width / 2, height / 2, 200, 20);
-		guiDrawing.finishDrawingTexture();
-
-		guiDrawing.beginDrawingTexture(new Identifier(String.format("textures/gui/sprites/widget/slider_handle%s.png", isHovered ? "_highlighted" : "")));
-		final int xOffset = (width - SLIDER_WIDTH) * getIntValue() / maxValue;
-		IGui.drawTexture(guiDrawing, getX2() + xOffset, getY2(), 0F, 0, SLIDER_WIDTH / 2, height / 2, 8, 20);
-		IGui.drawTexture(guiDrawing, getX2() + xOffset, getY2() + height / 2, 0, 20 - height / 2F, SLIDER_WIDTH / 2, height / 2, 8, 20);
-		IGui.drawTexture(guiDrawing, getX2() + xOffset + SLIDER_WIDTH / 2, getY2(), 200F - SLIDER_WIDTH / 2F, 0, SLIDER_WIDTH / 2, height / 2, 8, 20);
-		IGui.drawTexture(guiDrawing, getX2() + xOffset + SLIDER_WIDTH / 2, getY2() + height / 2, 200F - SLIDER_WIDTH / 2F, 20 - height / 2F, SLIDER_WIDTH / 2, height / 2, 8, 20);
-		guiDrawing.finishDrawingTexture();
 
 		graphicsHolder.drawText(getMessage2().getString(), getX2() + width + TEXT_PADDING, getY2() + (height - TEXT_HEIGHT) / 2, ARGB_WHITE, false, GraphicsHolder.getDefaultLight());
 
 		if (markerFrequency > 0) {
 			for (int i = 1; i <= maxValue / markerFrequency; i++) {
 				final int xOffset1 = (width - SLIDER_WIDTH) * i * markerFrequency / maxValue;
-				final int x = getX2() + xOffset1 + SLIDER_WIDTH / 3;
-				final int y = getY2() + height;
+				final int tickX = getX2() + xOffset1 + SLIDER_WIDTH / 3;
+				final int tickY = getY2() + height;
 				guiDrawing.beginDrawingRectangle();
-				guiDrawing.drawRectangle(x, y, x + 2, y + TICK_HEIGHT, ARGB_GRAY);
+				guiDrawing.drawRectangle(tickX, tickY, tickX + 2, tickY + TICK_HEIGHT, ARGB_GRAY);
 				guiDrawing.finishDrawingRectangle();
 				graphicsHolder.drawCenteredText(String.valueOf(i * markerFrequency / markerDisplayedRatio), getX2() + xOffset1 + SLIDER_WIDTH / 2, getY2() + height + TICK_HEIGHT + 2, ARGB_WHITE);
 			}

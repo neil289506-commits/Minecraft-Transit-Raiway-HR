@@ -14,6 +14,7 @@ import org.mtr.mapping.holder.MutableText;
 import org.mtr.mapping.holder.OrderedText;
 import org.mtr.mapping.mapper.ButtonWidgetExtension;
 import org.mtr.mapping.mapper.GraphicsHolder;
+import org.mtr.mapping.mapper.TransitUi;
 import org.mtr.mapping.mapper.ScreenExtension;
 import org.mtr.mapping.mapper.TextHelper;
 import org.mtr.mod.Icons;
@@ -57,25 +58,34 @@ public class VehicleSelectorScreen extends DashboardListSelectorScreen implement
 	}
 
 	@Override
+	protected void layoutLists() {
+		super.layoutLists();
+		if (width >= 500) {
+			final int detailWidth = Math.min(202, width / 3);
+			final int columnWidth = Math.min(210, (width - detailWidth - 36) / 2);
+			availableList.x = detailWidth + 12;
+			selectedList.x = availableList.x + columnWidth + 12;
+			availableList.width = selectedList.width = columnWidth;
+		}
+		availableList.height = selectedList.height = Math.max(SQUARE_SIZE * 2, height - 96);
+	}
+
+	@Override
 	protected void init2() {
 		super.init2();
-		final int spareSpace = Math.max(0, width - SQUARE_SIZE * 4 - PANEL_WIDTH * 2);
-		availableList.x = SQUARE_SIZE * 2 + spareSpace;
-		selectedList.x = SQUARE_SIZE * 3 + spareSpace + PANEL_WIDTH;
-		IDrawing.setPositionAndWidth(buttonDone, SQUARE_SIZE * 2 + spareSpace, height - SQUARE_SIZE * 2, PANEL_WIDTH);
-		IDrawing.setPositionAndWidth(buttonDuplicateVehicleCars, SQUARE_SIZE * 3 + spareSpace + PANEL_WIDTH, height - SQUARE_SIZE * 2, PANEL_WIDTH);
+		IDrawing.setPositionAndWidth(buttonDuplicateVehicleCars, selectedList.x, height - SQUARE_SIZE * 2 - 10, selectedList.width);
 		addChild(new ClickableWidget(buttonDuplicateVehicleCars));
 	}
 
 	@Override
 	public void renderAdditional(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float delta) {
-		final int spareSpace = Math.max(0, width - SQUARE_SIZE * 4 - PANEL_WIDTH * 2);
-		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_AVAILABLE.getMutableText(), SQUARE_SIZE * 2 + spareSpace + PANEL_WIDTH / 2, SQUARE_SIZE, ARGB_WHITE);
-		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_SELECTED.getMutableText(), SQUARE_SIZE * 3 + spareSpace + PANEL_WIDTH * 3 / 2, SQUARE_SIZE, ARGB_WHITE);
+		super.renderAdditional(graphicsHolder, mouseX, mouseY, delta);
+		if (width < 500) return;
+		TransitUi.panel(graphicsHolder, 12, 36, availableList.x - 24, availableList.height);
 
 		final int index = availableList.getHoverItemIndex();
 		CustomResourceLoader.getVehicleByIndex(siding.getTransportMode(), index, vehicleResource -> {
-			int y = SQUARE_SIZE;
+			int y = 47;
 			y = drawWrappedText(graphicsHolder, vehicleResource.getName(), y, ARGB_WHITE);
 			y = drawWrappedText(graphicsHolder, TranslationProvider.GUI_MTR_VEHICLE_LENGTH.getMutableText(vehicleResource.getLength()), y, ARGB_WHITE);
 			final String description = vehicleResource.getDescription().getString();
@@ -123,7 +133,7 @@ public class VehicleSelectorScreen extends DashboardListSelectorScreen implement
 	}
 
 	private int drawWrappedText(GraphicsHolder graphicsHolder, MutableText component, int y, int color) {
-		final List<OrderedText> splitText = GraphicsHolder.wrapLines(component, Math.max(0, width - SQUARE_SIZE * 4 - PANEL_WIDTH * 2));
+		final List<OrderedText> splitText = GraphicsHolder.wrapLines(component, Math.max(1, availableList.x - 40));
 		int newY = y;
 		for (final OrderedText formattedCharSequence : splitText) {
 			final int nextY = newY + TEXT_HEIGHT + 2;

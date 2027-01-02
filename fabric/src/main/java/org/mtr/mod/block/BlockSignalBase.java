@@ -42,7 +42,7 @@ public abstract class BlockSignalBase extends BlockExtension implements Directio
 			final BlockEntity entity = world.getBlockEntity(pos);
 			if (entity != null && entity.data instanceof BlockEntityBase) {
 				((BlockEntityBase) entity.data).markDirty2();
-				Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(pos));
+				PacketOpenBlockEntityScreen.sendOrOpen(world, player, pos);
 			}
 		});
 	}

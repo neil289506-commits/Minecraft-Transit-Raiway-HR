@@ -50,16 +50,22 @@ public class DashboardListSelectorScreen extends MTRScreenBase implements IGui {
 	@Override
 	protected void init2() {
 		super.init2();
-		availableList.x = width / 2 - PANEL_WIDTH - SQUARE_SIZE;
-		selectedList.x = width / 2 + SQUARE_SIZE;
-		availableList.y = selectedList.y = SQUARE_SIZE * 2 - TEXT_PADDING;
-		availableList.height = selectedList.height = height - SQUARE_SIZE * 5 + TEXT_PADDING;
-		availableList.width = selectedList.width = PANEL_WIDTH;
+		layoutLists();
 		availableList.init(this::addChild);
 		selectedList.init(this::addChild);
-		IDrawing.setPositionAndWidth(buttonDone, (width - PANEL_WIDTH) / 2, height - SQUARE_SIZE * 2, PANEL_WIDTH);
+		IDrawing.setPositionAndWidth(buttonDone, (width - availableList.width) / 2, height - SQUARE_SIZE - 8, availableList.width);
 		addChild(new ClickableWidget(buttonDone));
 		updateList();
+	}
+
+	protected void layoutLists() {
+		final int gap = 12;
+		final int columnWidth = Math.min(210, (width - gap - 24) / 2);
+		availableList.x = (width - columnWidth * 2 - gap) / 2;
+		selectedList.x = availableList.x + columnWidth + gap;
+		availableList.y = selectedList.y = 36;
+		availableList.height = selectedList.height = Math.max(SQUARE_SIZE * 2, height - 72);
+		availableList.width = selectedList.width = columnWidth;
 	}
 
 	@Override
@@ -78,8 +84,8 @@ public class DashboardListSelectorScreen extends MTRScreenBase implements IGui {
 	}
 
 	public void renderAdditional(GraphicsHolder graphicsHolder, int mouseX, int mouseY, float delta) {
-		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_AVAILABLE.getMutableText(), width / 2 - PANEL_WIDTH / 2 - SQUARE_SIZE, SQUARE_SIZE, ARGB_WHITE);
-		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_SELECTED.getMutableText(), width / 2 + PANEL_WIDTH / 2 + SQUARE_SIZE, SQUARE_SIZE, ARGB_WHITE);
+		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_AVAILABLE.getMutableText(), availableList.x + availableList.width / 2, SQUARE_SIZE, ARGB_WHITE);
+		graphicsHolder.drawCenteredText(TranslationProvider.GUI_MTR_SELECTED.getMutableText(), selectedList.x + selectedList.width / 2, SQUARE_SIZE, ARGB_WHITE);
 	}
 
 	@Override

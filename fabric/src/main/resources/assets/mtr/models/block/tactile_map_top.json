@@ -1,5 +1,5 @@
 {
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"textures": {
 		"map": "mtr:block/tactile_map",
 		"particle": "mtr:block/metal"

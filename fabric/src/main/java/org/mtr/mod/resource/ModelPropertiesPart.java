@@ -210,7 +210,7 @@ public final class ModelPropertiesPart extends ModelPropertiesPartSchema impleme
 			switch (type) {
 				case NORMAL:
 					final ObjectIntImmutablePair<QueuedRenderLayer> renderProperties = getRenderProperties(renderStage, light, vehicle);
-					if (OptimizedRenderer.hasOptimizedRendering()) {
+					if (OptimizedRendererWrapper.isEnabled()) {
 						MainRenderer.scheduleRender(QueuedRenderLayer.TEXT, (graphicsHolder, offset) -> renderNormal(storedMatrixTransformations, vehicle, renderProperties, openDoorways, light, graphicsHolder, offset));
 					} else {
 						MainRenderer.scheduleRender(texture, false, renderProperties.left(), (graphicsHolder, offset) -> renderNormal(storedMatrixTransformations, vehicle, renderProperties, openDoorways, light, graphicsHolder, offset));
@@ -348,7 +348,7 @@ public final class ModelPropertiesPart extends ModelPropertiesPartSchema impleme
 				z = shouldRender ? (float) (partDetails.z + (canOpen ? vehicle.persistentVehicleData.getInterpolatedDoorValue(doorAnimationType, doorZMultiplier, partDetails.flipped, doorOverrideValue, opening) : 0)) : Integer.MAX_VALUE;
 			}
 
-			if (OptimizedRenderer.hasOptimizedRendering()) {
+			if (OptimizedRendererWrapper.isEnabled()) {
 				// If doors are open, only render the optimized door parts
 				// Otherwise, the main model already includes closed doors
 				if (!openDoorways.isEmpty() && partDetails.optimizedModelDoor != null) {
@@ -711,7 +711,7 @@ public final class ModelPropertiesPart extends ModelPropertiesPartSchema impleme
 		private final boolean flipped;
 
 		private PartDetails(ObjectArrayList<ModelPartExtension> modelParts, @Nullable OptimizedModelWrapper optimizedModelDoor, Box box, double x, double y, double z, boolean flipped) {
-			this.modelParts = OptimizedRenderer.hasOptimizedRendering() ? new ObjectArrayList<>() : modelParts;
+			this.modelParts = OptimizedRendererWrapper.isEnabled() ? new ObjectArrayList<>() : modelParts;
 			this.optimizedModelDoor = optimizedModelDoor;
 			this.box = box;
 			this.x = x;

@@ -114,7 +114,8 @@ public class WorldMap {
 
 						final NativeImage nativeImage = mapTexture.texture.getImage();
 						if (nativeImage != null) {
-							nativeImage.setPixelColor(k, l, convertColorABGR(divideColorRGB(world.getBlockState(finalPos).getBlock().getDefaultMapColor().getColorMapped(), mapOverlayMode == MapOverlayMode.TOP_VIEW ? 1.5 : 1 + ((15 - lightLevel) / LIGHT_DIM_FACTOR))));
+							// 1.21 setPixelColor maps to RGBA setPixel; use setPixelABGR with ABGR packed color
+							nativeImage.setPixelABGR(k, l, convertColorABGR(divideColorRGB(world.getBlockState(finalPos).getBlock().getDefaultMapColor().getColorMapped(), mapOverlayMode == MapOverlayMode.TOP_VIEW ? 1.5 : 1 + ((15 - lightLevel) / LIGHT_DIM_FACTOR))));
 						}
 					}
 				}

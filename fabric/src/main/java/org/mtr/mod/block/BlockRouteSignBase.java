@@ -31,7 +31,7 @@ public abstract class BlockRouteSignBase extends BlockDirectionalDoubleBlockBase
 			} else {
 				final BlockEntity entity = world.getBlockEntity(pos.down(isUpper ? 1 : 0));
 				if (entity != null && entity.data instanceof BlockEntityBase) {
-					Init.REGISTRY.sendPacketToClient(ServerPlayerEntity.cast(player), new PacketOpenBlockEntityScreen(entity.getPos()));
+					PacketOpenBlockEntityScreen.sendOrOpen(world, player, entity.getPos());
 				}
 			}
 		});

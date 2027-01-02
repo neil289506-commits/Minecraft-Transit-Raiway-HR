@@ -8,7 +8,11 @@ import javax.annotation.Nonnull;
 public abstract class BlockPSDAPGBase extends BlockDirectionalDoubleBlockBase {
 
 	public BlockPSDAPGBase() {
-		super(Blocks.createDefaultBlockSettings(true).nonOpaque());
+		this(Blocks.createDefaultBlockSettings(true).nonOpaque());
+	}
+
+	protected BlockPSDAPGBase(BlockSettings settings) {
+		super(settings);
 	}
 
 	@Nonnull

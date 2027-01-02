@@ -1,5 +1,5 @@
 {
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"textures": {
 		"particle": "mtr:block/metal",
 		"face": "mtr:block/clock_face",

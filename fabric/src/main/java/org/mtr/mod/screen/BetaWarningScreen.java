@@ -4,6 +4,7 @@ import org.mtr.core.tool.Utilities;
 import org.mtr.mapping.holder.*;
 import org.mtr.mapping.mapper.*;
 import org.mtr.mod.Init;
+import org.mtr.mod.Keys;
 import org.mtr.mod.client.IDrawing;
 import org.mtr.mod.config.Config;
 import org.mtr.mod.data.IGui;
@@ -41,12 +42,12 @@ public class BetaWarningScreen extends ScreenExtension implements IGui, Utilitie
 		graphicsHolder.push();
 		graphicsHolder.translate(width / 2F, SQUARE_SIZE, 0);
 		graphicsHolder.scale(2, 2, 1);
-		graphicsHolder.drawCenteredText("Minecraft Transit Railway 4.0.0", 0, 0, ARGB_WHITE);
+		graphicsHolder.drawCenteredText("Minecraft Transit Railway " + Keys.MOD_VERSION, 0, 0, ARGB_WHITE);
 		graphicsHolder.pop();
 
 		int i = SQUARE_SIZE * 2;
 		graphicsHolder.drawCenteredText("Please back up your worlds before continuing!", width / 2, i += TEXT_HEIGHT, System.currentTimeMillis() % 1000 < 500 ? 0xFFFF00 : 0xFF9900);
-		i = wrapAndRender(graphicsHolder, "- We are very close to the official release of 4.0.0. Please report any bugs you find!", i + SQUARE_SIZE);
+		i = wrapAndRender(graphicsHolder, "- This is the Minecraft 1.21.11 Fabric port. Please report any bugs you find!", i + SQUARE_SIZE);
 		i = wrapAndRender(graphicsHolder, "- If you find any issues with the Resource Pack Creator, please let me know.", i);
 		i = wrapAndRender(graphicsHolder, "- Manual driving still has NOT been implemented yet!", i);
 		graphicsHolder.drawCenteredText("Thank you and enjoy :)", width / 2, i, ARGB_WHITE);

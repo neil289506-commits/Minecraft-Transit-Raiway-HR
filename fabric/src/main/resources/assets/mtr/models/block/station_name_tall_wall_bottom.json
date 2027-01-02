@@ -1,5 +1,5 @@
 {
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"textures": {
 		"particle": "mtr:block/station_name_tall",
 		"overlay": "mtr:block/station_name_tall_overlay"

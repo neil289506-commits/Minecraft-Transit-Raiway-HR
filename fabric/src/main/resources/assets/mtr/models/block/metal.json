@@ -1,6 +1,7 @@
 {
-	"parent": "block/cube_all",
+	"parent": "minecraft:block/cube_all",
 	"textures": {
+		"particle": "mtr:block/metal",
 		"all": "mtr:block/metal"
 	}
 }

@@ -1,5 +1,5 @@
 {
-	"parent": "block/block",
+	"parent": "minecraft:block/block",
 	"textures": {
 		"particle": "block/furnace_side",
 		"front": "block/dispenser_front",

@@ -159,38 +159,48 @@ public interface IDrawing {
 	}
 
 	static void setPositionAndWidth(ButtonWidgetExtension widget, int x, int y, int widgetWidth) {
+		final int width = MathHelper.clamp(widgetWidth, 0, 380);
 		widget.setX2(x);
 		widget.setY2(y);
-		widget.setWidth2(MathHelper.clamp(widgetWidth, 0, 380));
+		widget.setWidth2(width);
+		widget.setSize2(width, widget.getHeight2());
 	}
 
 	static void setPositionAndWidth(CheckboxWidgetExtension widget, int x, int y, int widgetWidth) {
+		final int width = MathHelper.clamp(widgetWidth, 0, 380);
 		widget.setX2(x);
 		widget.setY2(y);
-		widget.setWidth2(MathHelper.clamp(widgetWidth, 0, 380));
+		widget.setWidth2(width);
+		widget.setSize2(width, widget.getHeight2());
 	}
 
 	static void setPositionAndWidth(TextFieldWidgetExtension widget, int x, int y, int widgetWidth) {
+		final int width = MathHelper.clamp(widgetWidth, 0, 380 - IGui.TEXT_FIELD_PADDING);
 		widget.setX2(x);
 		widget.setY2(y);
-		widget.setWidth2(MathHelper.clamp(widgetWidth, 0, 380 - IGui.TEXT_FIELD_PADDING));
+		widget.setWidth2(width);
+		widget.setSize2(width, widget.getHeight2());
 	}
 
 	static void setPositionAndWidth(TexturedButtonWidgetExtension widget, int x, int y, int widgetWidth) {
+		final int width = MathHelper.clamp(widgetWidth, 0, 380);
 		widget.setX2(x);
 		widget.setY2(y);
-		widget.setWidth2(MathHelper.clamp(widgetWidth, 0, 380));
+		widget.setWidth2(width);
+		widget.setSize2(width, widget.getHeight2());
 	}
 
 	static void setPositionAndWidth(SliderWidgetExtension widget, int x, int y, int widgetWidth) {
+		final int width = MathHelper.clamp(widgetWidth, 0, 380);
 		widget.setX2(x);
 		widget.setY2(y);
-		widget.setWidth2(MathHelper.clamp(widgetWidth, 0, 380));
+		widget.setWidth2(width);
+		widget.setSize2(width, widget.getHeight2());
 	}
 
 	static void narrateOrAnnounce(String narrateMessage, ObjectArrayList<MutableText> chatMessages) {
 		if (Config.getClient().getTextToSpeechAnnouncements() && !narrateMessage.isEmpty()) {
-			Narrator.getNarrator().say(narrateMessage, true);
+			Narrator.getNarrator().say(narrateMessage, true, 1.0F);
 		}
 		if (Config.getClient().getChatAnnouncements() && !chatMessages.isEmpty()) {
 			final ClientPlayerEntity player = MinecraftClient.getInstance().getPlayerMapped();

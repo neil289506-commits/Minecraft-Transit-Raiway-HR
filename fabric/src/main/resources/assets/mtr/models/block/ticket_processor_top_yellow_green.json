@@ -1,6 +1,7 @@
 {
 	"parent": "mtr:block/ticket_processor_top_base",
 	"textures": {
+		"particle": "block/yellow_concrete",
 		"color": "block/yellow_concrete",
 		"red_light": "mtr:block/transparent",
 		"yellow_light": "block/yellow_concrete",

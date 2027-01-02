@@ -5,7 +5,6 @@ import org.mtr.core.tool.Utilities;
 import org.mtr.libraries.it.unimi.dsi.fastutil.objects.*;
 import org.mtr.mapping.holder.Identifier;
 import org.mtr.mapping.mapper.OptimizedModel;
-import org.mtr.mapping.mapper.OptimizedRenderer;
 import org.mtr.mod.Init;
 import org.mtr.mod.client.CustomResourceLoader;
 import org.mtr.mod.render.DynamicVehicleModel;
@@ -66,7 +65,7 @@ public interface StoredModelResourceBase {
 		final OptimizedModelWrapper optimizedModel = getOptimizedModel();
 		final DynamicVehicleModel dynamicVehicleModel = getDynamicVehicleModel();
 
-		if (OptimizedRenderer.hasOptimizedRendering()) {
+		if (OptimizedRendererWrapper.isEnabled()) {
 			if (optimizedModel != null) {
 				MainRenderer.scheduleRender(QueuedRenderLayer.TEXT, (graphicsHolder, offset) -> {
 					storedMatrixTransformations.transform(graphicsHolder, offset);

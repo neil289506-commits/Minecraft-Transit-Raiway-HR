@@ -5,7 +5,14 @@
 	"name": "Minecraft Transit Railway",
 	"description": "A Minecraft mod that adds automated train systems into the game.",
 	"authors": [
-		"Jonathan Ho"
+		"Jonathan Ho",
+		"Artist Rong",
+		"48545454646"
+	],
+	"contributors": [
+		"Artist Rong (RongMC server owner; development tooling support)",
+		"48545454646 (1.21.11 Fabric port)",
+		"CANGLONGb (tester)"
 	],
 	"contact": {
 		"homepage": "https://www.curseforge.com/minecraft/mc-mods/minecraft-transit-railway",
@@ -24,15 +31,14 @@
 		],
 		"modmenu": [
 			"org.mtr.init.ModMenuConfig"
-		],
-		"jade": [
-			"org.mtr.init.JadeConfig"
 		]
 	},
 	"mixins": [
 		"mtr.mixins.json"
 	],
 	"depends": {
+		"fabricloader": ">=0.19.3",
+		"java": ">=25",
 		"fabric": "*",
 		"minecraft": "@minecraft@"
 	}

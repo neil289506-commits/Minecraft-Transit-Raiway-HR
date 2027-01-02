@@ -19,6 +19,14 @@ public class RenderVehicleHelper {
 	 * @return whether the doorway is close to platform blocks, unlocked platform screen doors, or unlocked automatic platform gates
 	 */
 	public static boolean canOpenDoors(Box doorway, PositionAndRotation positionAndRotation, double doorValue) {
+		return canOpenDoors(doorway, positionAndRotation, doorValue, 0);
+	}
+
+	/**
+	 * @param carHeight lifts only: open landing doors that overlap the car's current Y span.
+	 *                  Trains pass {@code 0} and keep the 1.20 Y±2 scan with no floor filter.
+	 */
+	public static boolean canOpenDoors(Box doorway, PositionAndRotation positionAndRotation, double doorValue, double carHeight) {
 		final ClientWorld clientWorld = MinecraftClient.getInstance().getWorldMapped();
 		if (clientWorld == null) {
 			return false;
@@ -34,6 +42,8 @@ public class RenderVehicleHelper {
 		final double maxY = Math.max(Math.max(doorwayPosition1.getYMapped(), doorwayPosition2.getYMapped()), Math.max(doorwayPosition3.getYMapped(), doorwayPosition4.getYMapped()));
 		final double minZ = Math.min(Math.min(doorwayPosition1.getZMapped(), doorwayPosition2.getZMapped()), Math.min(doorwayPosition3.getZMapped(), doorwayPosition4.getZMapped()));
 		final double maxZ = Math.max(Math.max(doorwayPosition1.getZMapped(), doorwayPosition2.getZMapped()), Math.max(doorwayPosition3.getZMapped(), doorwayPosition4.getZMapped()));
+		final double carMinY = positionAndRotation.position.y;
+		final double carMaxY = carHeight > 0 ? carMinY + carHeight : Double.POSITIVE_INFINITY;
 		boolean canOpenDoors = false;
 
 		for (double checkX = minX - CHECK_DOOR_RADIUS_XZ; checkX <= maxX + CHECK_DOOR_RADIUS_XZ; checkX++) {
@@ -45,6 +55,12 @@ public class RenderVehicleHelper {
 					if (block.data instanceof PlatformHelper) {
 						canOpenDoors = true;
 					} else if (block.data instanceof BlockPSDAPGDoorBase && blockState.get(new Property<>(BlockPSDAPGDoorBase.UNLOCKED.data))) {
+						if (carHeight > 0) {
+							final int doorY = checkPos.getY();
+							if (doorY >= carMaxY || doorY + 1 <= carMinY) {
+								continue;
+							}
+						}
 						canOpenDoors = true;
 						final BlockEntity blockEntity = clientWorld.getBlockEntity(checkPos);
 						if (blockEntity != null && blockEntity.data instanceof BlockPSDAPGDoorBase.BlockEntityBase) {
