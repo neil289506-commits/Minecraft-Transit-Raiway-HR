@@ -46,6 +46,11 @@ for pattern in ("fabric/src/main/resources/assets/mtr/blockstates/*.json", "addo
         continue
     for p in sorted(glob.glob(pattern)):
         blocks.append(f"{p.split(os.sep)[-3]}:{os.path.basename(p)[:-5]}")
+# 上游只有資源檔、程式裡沒有註冊的方塊，不列入測試
+unregistered = {"londonunderground:" + name for name in (
+    "clock", "platform_sign_arrow_left", "platform_sign_blank_right", "platform_sign_northbound_charingcross",
+    "platform_sign_northern_line", "platform_sign_p1", "sounds_timer", "station_a3_stop", "station_a3b_stop")}
+blocks = [block for block in blocks if block not in unregistered]
 run("gamemode spectator @a")
 run("time set noon")
 run("gamerule advance_time false")
